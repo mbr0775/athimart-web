@@ -5,7 +5,7 @@ const optionsKey = "variant_options";
 const groupPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const productVariantFields = [
-  { key: "colour", label: "Colour", examples: ["Black", "White", "Navy", "Red", "Beige"] },
+  { key: "colour", label: "Colour", examples: ["Black", "White", "Navy", "Maroon", "Green", "Red", "Beige"] },
   { key: "size", label: "Size", examples: ["XS", "S", "M", "L", "XL", "XXL", "EU 42"] },
   { key: "style", label: "Style", examples: ["Classic", "Slim fit", "Relaxed fit"] },
   { key: "design", label: "Design or pattern", examples: ["Plain", "Striped", "Floral", "Printed"] },
@@ -51,6 +51,9 @@ export function withoutVariantFields(attributes: Record<string, unknown>) {
   delete specs[legacyPackSizeKey];
   delete specs[optionsKey];
   delete specs[sharedImagesKey];
+  delete specs.colour_image_map;
+  delete specs.colour_gallery_urls;
+  delete specs.colour_image_options;
   return specs;
 }
 

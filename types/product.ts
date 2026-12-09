@@ -135,6 +135,8 @@ export interface Product {
 
 
   attributes: Record<string, unknown>;
+  /** Sizes observed in a grouped catalog listing; not a database field. */
+  availableSizes?: string[];
 
 
 

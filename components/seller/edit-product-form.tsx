@@ -266,6 +266,7 @@ export function EditProductForm({
                 categories={categories}
                 initialCategory={product.category}
                 initialSubcategory={product.subCategory}
+                attributes={product.attributes}
                 inputClassName={() => inputClassName + " rounded-xl"}
                 errors={state.fieldErrors}
               />
@@ -394,6 +395,7 @@ export function EditProductForm({
 
             <div className="mt-6">
               <ProductImageUploader
+                initialAttributes={product.attributes}
                 initialUrls={
                   product.imageUrls
                 }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { customListingAttributes, generateListingMetadata, mergeListingAttributes, type ListingMetadataSource } from "@/lib/products/product-listing-metadata";
 import { getProductPath } from "@/lib/products/product-url";
 import { productListingEmoji, productListingSku, productListingSlug } from "@/lib/products/product-listing-identifiers";
+import { abayaDetailFields } from "@/lib/products/abaya-details";
+import { IMPORT_COUNTRY_FIELD, mergeFashionDetails } from "@/lib/products/fashion-details";
 
 type Listing = ListingMetadataSource & { sku?: string | null; slug?: string; emoji?: string | null; seoTitle?: string; seoDescription?: string; attributes?: Record<string, unknown> };
 const metadataControl = "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--linen-light)] px-3 py-2 text-sm";
@@ -23,6 +25,7 @@ export default function ProductListingDetails({ product, sellerName = "", errors
   }, [hasMetadataError]);
   const [fields, setFields] = useState({ name: product?.name ?? "", category: product?.category ?? "", subCategory: product?.subCategory ?? "", description: product?.description ?? "", brand: product?.brand ?? "", seller: sellerName, token: "" });
   const [customSku, setCustomSku] = useState("");
+  const [abayaFields, setAbayaFields] = useState<Record<string, string>>({});
   const [metadataOverrides, setMetadataOverrides] = useState(() => {
     const original = generateListingMetadata(product ?? {});
     const custom = customListingAttributes(product ?? {}, product?.attributes ?? {});
@@ -42,6 +45,11 @@ export default function ProductListingDetails({ product, sellerName = "", errors
   } catch {
     // Keep previewing the generated values until optional JSON is valid.
   }
+  const abayaForm = new FormData();
+  abayaForm.set("category", fields.category);
+  abayaForm.set("subCategory", fields.subCategory);
+  for (const [name, value] of Object.entries(abayaFields)) abayaForm.set(name, value);
+  specifications = mergeFashionDetails(abayaForm, specifications).attributes;
 
   useEffect(() => {
     const form = section.current?.closest("form");
@@ -52,6 +60,9 @@ export default function ProductListingDetails({ product, sellerName = "", errors
     const sync = () => {
       const shop = form.elements.namedItem("shopId") as HTMLSelectElement | null;
       setFields({ name: read("name"), category: read("category"), subCategory: read("subCategory"), description: read("description"), brand: read("brand"), seller: sellerName || (shop?.value ? shop.selectedOptions[0]?.text ?? "" : ""), token });
+      setAbayaFields(Object.fromEntries([...abayaDetailFields, { name: IMPORT_COUNTRY_FIELD }]
+        .filter(({ name }) => form.elements.namedItem(name))
+        .map(({ name }) => [name, read(name)])));
     };
     const syncAfterChange = () => queueMicrotask(sync);
     syncAfterChange();

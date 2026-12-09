@@ -533,3 +533,22 @@
     transform: none;
   }
 }
+
+/* Garment photography keeps its original colour and full silhouette. */
+.gallery[data-presentation="fashion"] .stage { aspect-ratio: 4 / 5; min-height: 0; border-radius: 12px; background: var(--surface, #fff); perspective: none; }
+.gallery[data-presentation="fashion"] .backdropWord,
+.gallery[data-presentation="fashion"] .orbit,
+.gallery[data-presentation="fashion"] .groundShadow,
+.gallery[data-presentation="fashion"] .shine { display: none; }
+.gallery[data-presentation="fashion"] .photoPlane { inset: 54px 12px 54px; mix-blend-mode: normal; transform-style: flat; }
+.gallery[data-presentation="fashion"] .imageSlide { transform: none; }
+.gallery[data-presentation="fashion"] .productImage { padding: 0; mix-blend-mode: normal; }
+.gallery[data-presentation="fashion"] .stageHeader { inset: 17px 18px auto; }
+.gallery[data-presentation="fashion"] .zoomButton { right: 16px; bottom: 64px; background: var(--surface, #fff); }
+.gallery[data-presentation="fashion"] .stageFooter { right: 18px; bottom: 18px; left: 18px; grid-template-columns: minmax(0,1fr) auto; }
+.gallery[data-presentation="fashion"] .hint { font-size: 10px; }
+.gallery[data-presentation="fashion"] .hint > span { display: inline; }
+.gallery[data-presentation="fashion"] .hint > svg,
+.gallery[data-presentation="fashion"] .hint::after { display: none; }
+.gallery[data-presentation="fashion"] .thumbnail { width: 60px; height: 80px; border-radius: 6px; background: var(--surface, #fff); }
+.gallery[data-presentation="fashion"] .thumbnailImage { mix-blend-mode: normal; }

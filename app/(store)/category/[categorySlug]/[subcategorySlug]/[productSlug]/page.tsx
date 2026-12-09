@@ -24,6 +24,11 @@ import { findProductVariants } from "@/lib/products/product-variant-service";
 import { productSpecifications, readVariant, variantSummary } from "@/lib/products/product-variants";
 import AddToCartButton from "@/components/cart/add-to-cart-button";
 import { ProductGallery } from "@/components/products/product-gallery";
+import AbayaProductView from "@/components/products/abaya-product-view";
+import { isAbayaProduct } from "@/lib/products/abaya-details";
+import { IMPORT_COUNTRY_LABEL } from "@/lib/products/fashion-details";
+import { isClothingProduct } from "@/lib/products/clothing-variants";
+import ClothingVariantPicker from "@/components/products/clothing-variant-picker";
 import { siteConfig } from "@/config/site";
 import {
   getProductBySlug,
@@ -379,7 +384,8 @@ export default async function ProductPage({
 
         return true;
       }
-    );
+    ).sort(([first], [second]) => product.category === "Fashion"
+      ? Number(second === IMPORT_COUNTRY_LABEL) - Number(first === IMPORT_COUNTRY_LABEL) : 0);
 
   const absoluteProductUrl =
     new URL(
@@ -596,6 +602,7 @@ export default async function ProductPage({
         }}
       />
 
+      {isAbayaProduct(product.category, product.subCategory) ? <AbayaProductView product={product} variants={variants} /> : (
       <article className={`${styles.page} ${editorialFont.variable}`}>
         <div className={styles.container}>
           <nav aria-label="Breadcrumb" className={styles.breadcrumbs}>
@@ -638,7 +645,9 @@ export default async function ProductPage({
                   <span className={styles.stock} data-unavailable={isOutOfStock}>{isOutOfStock ? <CircleX size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}{isOutOfStock ? "Out of stock" : `${product.stock} in stock`}</span>
                 </div>
                 {hasDiscount && <p className={styles.savings}>A little more to love. <span>Save {formatLkr(originalPrice - currentPrice)}</span></p>}
-                {(variants.length > 1 || currentOptionLabel) && (
+                {isClothingProduct(product.category, product.subCategory)
+                  ? <ClothingVariantPicker product={product} variants={variants} />
+                  : (variants.length > 1 || currentOptionLabel) && (
                   <div className={styles.packChoices}>
                     <p>{optionHeading}</p>
                     {variants.length > 1 ? <ul aria-label={optionHeading}>
@@ -699,6 +708,7 @@ export default async function ProductPage({
           </div>
         </div>
       </article>
+      )}
     </>
   );
 }

@@ -288,6 +288,8 @@ selectedCategory={selectedCategory}
 
 selectedSubcategory={selectedSubcategory}
 
+attributes={product.attributes}
+
 onCategoryChange={
 handleCategoryChange
 }
@@ -365,6 +367,8 @@ errors={state.fieldErrors}
 <ProductListingDetails product={product} errors={state.fieldErrors} />
 
 <ProductGallery
+
+initialAttributes={product.attributes}
 
 initialUrls={
 product.imageUrls

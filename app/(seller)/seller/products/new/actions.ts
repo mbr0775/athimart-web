@@ -1,5 +1,9 @@
 "use server";
 
+import { applyColourImages, parseColourImages, validateColourImages } from "@/lib/products/product-colour-images";
+
+import { mergeFashionDetails } from "@/lib/products/fashion-details";
+
 import { parseVariantRows } from "@/lib/products/product-variants";
 import { generateListingMetadata, mergeListingAttributes } from "@/lib/products/product-listing-metadata";
 import { buildVariantRows, checkCustomProductSku, getListingToken, isProductSkuConflict } from "@/lib/products/product-variant-save";
@@ -365,6 +369,11 @@ export async function createProduct(
   }
 
   const variants = parseVariantRows(formData);
+  const colourImages = parseColourImages(formData, imageResult.urls);
+  const colourImageError = validateColourImages(colourImages, variants.valid ? variants.rows.map(row => row.values) : []);
+  if (colourImageError) fieldErrors.imageUrls = colourImageError;
+  const abayaDetails = mergeFashionDetails(formData, attributesResult.attributes);
+  Object.assign(fieldErrors, abayaDetails.fieldErrors);
   if (!variants.valid) fieldErrors.variants = variants.error;
 
   if (
@@ -459,7 +468,7 @@ export async function createProduct(
 
   const metadataSource = { name, category, subCategory, description, brand };
   const metadata = generateListingMetadata(metadataSource);
-  const rows = buildVariantRows({
+  const rows = applyColourImages(buildVariantRows({
       slug,
       name,
 
@@ -524,7 +533,7 @@ export async function createProduct(
         imageResult.urls,
 
       attributes:
-        mergeListingAttributes(metadataSource, attributesResult.attributes),
+        mergeListingAttributes(metadataSource, abayaDetails.attributes),
 
       country_code:
         "LK",
@@ -535,7 +544,7 @@ export async function createProduct(
       ...row,
       seo_title: seoTitle || (row.name === name ? metadata.title : generateListingMetadata({ ...metadataSource, name: row.name }).title) || null,
       seo_description: seoDescription || metadata.description || null,
-    }));
+    })), colourImages);
   const { error: insertError } = await supabase.from("products").insert(rows);
 
   if (insertError) {

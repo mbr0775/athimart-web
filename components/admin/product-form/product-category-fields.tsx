@@ -1,5 +1,9 @@
 "use client";
 
+import AbayaDetailFields from "@/components/products/abaya-detail-fields";
+import { isAbayaProduct } from "@/lib/products/abaya-details";
+import FashionCountryField from "@/components/products/fashion-country-field";
+
 
 import type {
   CategoryOption,
@@ -25,6 +29,8 @@ interface Props {
 
   errors?: Record<string,string>;
 
+  attributes?: Record<string, unknown>;
+
 }
 
 
@@ -44,6 +50,8 @@ export default function ProductCategoryFields({
   onSubcategoryChange,
 
   errors = {},
+
+  attributes = {},
 
 }: Props) {
 
@@ -308,6 +316,10 @@ export default function ProductCategoryFields({
 
 
 
+      {selectedCategory === "Fashion" && <FashionCountryField attributes={attributes} errors={errors} />}
+      {isAbayaProduct(selectedCategory, selectedSubcategory) && (
+        <AbayaDetailFields attributes={attributes} errors={errors} />
+      )}
     </section>
 
   );

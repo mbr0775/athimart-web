@@ -2,6 +2,12 @@
 
 "use server";
 
+import { applyColourImages, parseColourImages, validateColourImages } from "@/lib/products/product-colour-images";
+import { loadColourImageGroup, syncColourImageGroup, type ColourImageSibling } from "@/lib/products/colour-image-group-service";
+import { readVariant } from "@/lib/products/product-variants";
+
+import { mergeFashionDetails } from "@/lib/products/fashion-details";
+
 import { parseVariantRows, withoutVariantFields, hasSharedVariantImages } from "@/lib/products/product-variants";
 import { buildVariantRows, checkCustomProductSku, getListingToken, isProductSkuConflict, checkVariantGroup } from "@/lib/products/product-variant-save";
 import { productListingEmoji, productListingSku } from "@/lib/products/product-listing-identifiers";
@@ -338,6 +344,10 @@ export async function updateProduct(
     string
   > = {};
   const variants = parseVariantRows(formData);
+  const colourImages = parseColourImages(formData, imageResult.urls);
+  if (colourImages.error) fieldErrors.imageUrls = colourImages.error;
+  const abayaDetails = mergeFashionDetails(formData, attributesResult.attributes);
+  Object.assign(fieldErrors, abayaDetails.fieldErrors);
   if (!variants.valid) fieldErrors.variants = variants.error;
 
   if (shippedBy.length > 120) {
@@ -544,7 +554,7 @@ export async function updateProduct(
    * Save the updated product information
    * in the AthiMart database.
    */
-  const rows = buildVariantRows({
+  let rows = buildVariantRows({
       ...assignment.listing,
       slug,
       name,
@@ -605,7 +615,7 @@ export async function updateProduct(
         imageResult.urls,
 
       attributes:
-        { ...withoutVariantFields(currentProduct.attributes ?? {}), ...withoutVariantFields(attributesResult.attributes) },
+        mergeFashionDetails(formData, { ...withoutVariantFields(currentProduct.attributes ?? {}), ...withoutVariantFields(attributesResult.attributes) }).attributes,
 
       updated_at:
         new Date().toISOString(),
@@ -613,8 +623,24 @@ export async function updateProduct(
   const country = currentProduct.country_code ?? "LK";
   const vendorId = assignment.listing.vendor_id === undefined ? currentProduct.vendor_id : assignment.listing.vendor_id;
   const official = assignment.listing.is_official_listing ?? currentProduct.is_official_listing;
+  const imageGroup = readVariant(rows[0].attributes).group;
+  const imageScope = { vendorId, official, country };
+  let imageSiblings: ColourImageSibling[] = [];
+  if (colourImages.submitted) {
+    try { imageSiblings = await loadColourImageGroup(athimartClient, imageGroup, imageScope); }
+    catch { return { message: "The other colours could not be loaded. Please try again.", fieldErrors: {} }; }
+    const colourImageError = validateColourImages(colourImages, [...variants.rows.map(row => row.values), ...imageSiblings.filter(row => row.id !== cleanedProductId).map(row => readVariant(row.attributes).values)]);
+    if (colourImageError) return { message: "Check the colour assigned to each photo.", fieldErrors: { imageUrls: colourImageError } };
+  }
+  rows = applyColourImages(rows, colourImages, currentProduct.attributes ?? {});
   const variantConflict = await checkVariantGroup(athimartClient, vendorId, official, country, cleanedProductId, rows);
   if (variantConflict) return { message: "Check product variants.", fieldErrors: { variants: variantConflict } };
+
+  const colourSyncError = await syncColourImageGroup(athimartClient, imageSiblings, [cleanedProductId], colourImages, imageGroup, imageScope);
+  if (colourSyncError) {
+    revalidatePath("/", "layout");
+    return { message: colourSyncError, fieldErrors: { imageUrls: colourSyncError } };
+  }
 
   // Bulk upsert saves the existing SKU and new variants in a single statement.
   const result = rows.length > 1

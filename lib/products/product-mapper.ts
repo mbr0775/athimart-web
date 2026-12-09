@@ -1,4 +1,5 @@
 import { OFFICIAL_SHOP_ID, OFFICIAL_SHOP_NAME } from "@/lib/shops/shop-identity";
+import { productColourImages } from "./product-colour-images";
 import type {
   Product,
   ProductPrices,
@@ -372,11 +373,7 @@ export function mapProduct(
 
     imageUrls:
 
-      toStringArray(
-
-        row.image_urls
-
-      ),
+      productColourImages(toStringArray(row.image_urls), toAttributes(row.attributes)),
 
 
 

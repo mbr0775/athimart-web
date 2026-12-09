@@ -8,6 +8,7 @@ import {
   Boxes,
   Mail,
   Phone,
+  Pencil,
   RotateCcw,
   ShieldCheck,
   Store,
@@ -21,12 +22,14 @@ import {
 
 import { getCurrentAdmin } from "@/lib/auth/admin";
 import { createClient } from "@/lib/supabase/server";
+import ProfileAvatar from "@/components/account/profile-avatar";
+import { safeAvatarUrl } from "@/lib/account/profile-identity";
 
 export const metadata: Metadata = {
   title: "Manage Sellers",
 
   description:
-    "Review, block and restore approved AthiMart seller accounts.",
+    "Review and edit seller profiles, block and restore approved AthiMart seller accounts.",
 
   robots: {
     index: false,
@@ -49,6 +52,7 @@ interface SellerProfileRow {
   id: string;
   email: string | null;
   full_name: string | null;
+  avatar_url: string | null;
   phone: string | null;
   role: string | null;
   seller_approval_status: string | null;
@@ -189,6 +193,7 @@ export default async function AdminSellersPage({
       id,
       email,
       full_name,
+      avatar_url,
       phone,
       role,
       seller_approval_status,
@@ -518,13 +523,7 @@ export default async function AdminSellersPage({
                     {/* Seller information */}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="flex h-12 w-12 items-center justify-center bg-[var(--brand-blue-soft)] text-[var(--brand-blue)] rounded-2xl">
-                          <Store
-                            aria-hidden="true"
-                            className="h-6 w-6"
-                            strokeWidth={1.7}
-                          />
-                        </span>
+                        <ProfileAvatar name={sellerName} avatarUrl={safeAvatarUrl(seller.avatar_url)} size={48} />
 
                         <div className="min-w-0">
                           <h2 className="break-words font-editorial text-3xl font-light text-[var(--brand-blue-dark)]">
@@ -639,6 +638,10 @@ export default async function AdminSellersPage({
 
                     {/* Administrative action */}
                     <div className="border border-[var(--border)] bg-[var(--linen-light)] p-5">
+                      <Link href={`/admin/sellers/${seller.id}/edit`} className="athimart-brand-outline-button mb-6 w-full"
+                        aria-label={`Edit profile for ${sellerName}`}>
+                        <Pencil size={16} aria-hidden="true" /> Edit profile
+                      </Link>
                       {isBlocked ? (
                         <>
                           <p className="athimart-label text-[var(--success)]">

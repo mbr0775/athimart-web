@@ -781,7 +781,7 @@ export function ProductForm({
               <ProductCategoryFields
                 categories={categories}
                 inputClassName={getInputClass}
-                errors={{ category: getFieldError("category"), subCategory: getFieldError("subCategory") }}
+                errors={combinedErrors}
                 onChange={clearClientError}
               />
 

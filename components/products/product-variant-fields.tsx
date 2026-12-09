@@ -2,9 +2,12 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { productVariantSku } from "@/lib/products/product-listing-identifiers";
+import { abayaSizes, isAbayaProduct } from "@/lib/products/abaya-details";
+import { isClothingProduct } from "@/lib/products/clothing-variants";
+import { buildVariantEntry } from "@/lib/products/variant-entry";
 import { Check, Plus, Trash2 } from "lucide-react";
 import {
-  generateVariantCombinations, MAX_PRODUCT_VARIANTS, productVariantFields, variantKey, variantSummary,
+  MAX_PRODUCT_VARIANTS, productVariantFields, variantKey, variantSummary,
   type VariantKey, type VariantRow, type VariantValues,
 } from "@/lib/products/product-variants";
 
@@ -29,13 +32,26 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
   const id = useId();
   const fieldset = useRef<HTMLFieldSetElement>(null);
   const [listingSku, setListingSku] = useState("");
+  const [isAbaya, setIsAbaya] = useState(false);
+  const [isClothing, setIsClothing] = useState(false);
   useEffect(() => {
     const form = fieldset.current?.closest("form");
     if (!form) return;
-    const sync = () => setListingSku(form.querySelector<HTMLInputElement>("[data-listing-sku]")?.value ?? "");
+    const sync = () => {
+      setListingSku(form.querySelector<HTMLInputElement>("[data-listing-sku]")?.value ?? "");
+      const category = form.elements.namedItem("category") as HTMLSelectElement | null;
+      const subcategory = form.elements.namedItem("subCategory") as HTMLSelectElement | null;
+      setIsAbaya(isAbayaProduct(category?.value ?? "", subcategory?.value ?? ""));
+      setIsClothing(isClothingProduct(category?.value ?? "", subcategory?.value ?? ""));
+    };
+    const syncAfterChange = () => queueMicrotask(sync);
     queueMicrotask(sync);
     form.addEventListener("productlistingchange", sync);
-    return () => form.removeEventListener("productlistingchange", sync);
+    form.addEventListener("change", syncAfterChange);
+    return () => {
+      form.removeEventListener("productlistingchange", sync);
+      form.removeEventListener("change", syncAfterChange);
+    };
   }, []);
   const composer = useRef<HTMLDivElement>(null);
   const pendingPriceFocus = useRef<string | null>(null);
@@ -56,9 +72,19 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
   const [draftError, setDraftError] = useState("");
   const [savedPrices, setSavedPrices] = useState<Record<string, string>>({});
   const activeRows = withVariants ? rows : [];
+  const serializedRows = JSON.stringify(activeRows);
+  useEffect(() => {
+    fieldset.current?.closest("form")?.dispatchEvent(new Event("productvariantschange"));
+  }, [serializedRows]);
   const hasDraft = withVariants && (editing !== null || optionKeys.some((key) => selection[key]?.trim()));
-  const currentOptionFields = optionKeys.map((key) => productVariantFields.find((field) => field.key === key)!);
+  const currentOptionFields = optionKeys.map((key) => {
+    const field = productVariantFields.find((field) => field.key === key)!;
+    return key === "size" && isAbaya ? { ...field, examples: abayaSizes } : field;
+  });
   const onlyPackSize = optionKeys.length === 1 && optionKeys[0] === "packSize";
+  const onlyAbayaSize = isAbaya && optionKeys.length === 1 && optionKeys[0] === "size";
+  const sizeAndColour = isClothing && optionKeys.includes("size") && optionKeys.includes("colour");
+  const quickSizes = onlyAbayaSize ? abayaSizes : quickPackSizes;
   const addingSeveral = optionKeys.some((key) => (selection[key] ?? "").split(",").filter((value) => value.trim()).length > 1);
   const message = draftError || errors.variants;
   const pricingRows = (activeRows.length ? activeRows : [{ values: {}, ...emptyPricing }])
@@ -68,6 +94,7 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
     setWithVariants(true);
     const category = fieldset.current?.closest("form")?.elements.namedItem("category") as HTMLSelectElement | null;
     if (!optionKeys.length && category?.value.toLowerCase() === "grocery") setOptionKeys(["packSize"]);
+    if (!optionKeys.length && isClothing) setOptionKeys(["colour", "size"]);
     setDraftError("");
   }
 
@@ -98,24 +125,12 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
   }
 
   function addVariant(input = selection) {
-    const chosen = Object.fromEntries(optionKeys.map((key) => {
-      const text = input[key] ?? "";
-      const values = (editing === null ? text.split(",") : [text]).map((value) => value.trim()).filter(Boolean);
-      return [key, [...new Map(values.map((value) => [variantKey({ [key]: value }), value])).values()]];
-    }));
-    if (!Object.keys(chosen).length || Object.values(chosen).some((values) => !values.length)) {
-      setDraftError("Enter a value for each option, or remove any option you do not need.");
+    const entry = buildVariantEntry(optionKeys, input, editing !== null, isClothing);
+    if (!entry.valid) {
+      setDraftError(entry.error);
       return;
     }
-    if (Object.values(chosen).some((values) => values.some((value) => value.length > 48))) {
-      setDraftError("Use 48 characters or fewer per option value.");
-      return;
-    }
-    const generated = generateVariantCombinations(chosen);
-    if (!generated) {
-      setDraftError("These options create more than 100 variants. Remove some values and try again.");
-      return;
-    }
+    const generated = entry.values;
     const existing = new Set(rows.filter((_, index) => index !== editing).map((row) => variantKey(row.values)));
     const next = generated.filter((values) => !existing.has(variantKey(values)));
     if (!next.length) {
@@ -164,10 +179,12 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
       aria-describedby={message ? `${id}-help ${id}-error` : `${id}-help`}>
       <legend className="px-2 font-semibold">Product variants</legend>
       <p id={`${id}-help`} className="mb-3 text-sm text-[var(--text-muted)]">
-        Add the sizes or options you sell. Each has its own price and stock.
+        {isClothing
+          ? "Add each colour with only its available sizes. For example, Maroon in 52 and 54, then Green in 54 only. Every size and colour combination has its own price and stock."
+          : "Add the sizes or options you sell. Each has its own price and stock."}
       </p>
       <input type="hidden" name="variantMode" value={withVariants ? "multiple" : "single"} />
-      <input type="hidden" name="variantRows" value={JSON.stringify(activeRows)} />
+      <input type="hidden" name="variantRows" value={serializedRows} />
       <input type="hidden" name="variantDraftPending" value={String(hasDraft)} />
       {!hasSavedVariant && (
         <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Product inventory type">
@@ -182,10 +199,15 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
       )}
       {withVariants && (
         <div ref={composer} tabIndex={-1} className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--linen-light)] p-3 sm:p-4">
+          {isClothing && !sizeAndColour && <button type="button" className={smallButton} onClick={() => {
+            setOptionKeys(current => ["colour", "size", ...current.filter(key => key !== "colour" && key !== "size")]);
+            setDraftError("");
+          }}>Use size and colour</button>}
+          {sizeAndColour && <p className="text-sm text-[var(--text-muted)]">Enter one colour, then select only the sizes you have in that colour. Add the next colour separately.</p>}
           {currentOptionFields.map(({ key, label, examples }) => (
             <div key={key}>
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor={`${id}-value-${key}`} className="text-sm font-medium">{label}</label>
+                <label htmlFor={`${id}-value-${key}`} className="text-sm font-medium">{key === "size" && sizeAndColour ? "Sizes available in this colour" : label}</label>
                 <button type="button" className="min-h-8 px-1 text-xs underline" onClick={() => {
                   setOptionKeys((current) => current.filter((option) => option !== key));
                   setSelection((current) => ({ ...current, [key]: "" }));
@@ -193,9 +215,9 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
                 }}>Remove <span className="sr-only">{label}</span></button>
               </div>
               <input id={`${id}-value-${key}`} type="text" value={selection[key] ?? ""}
-                maxLength={editing === null ? 4900 : 48}
+                maxLength={editing === null && !(isClothing && key === "colour") ? 4900 : 48}
                 list={!onlyPackSize && examples.length ? `${id}-${key}` : undefined}
-                placeholder={key === "packSize" ? "e.g. 100 g, 250 g" : examples[0] ?? "Enter a value"} className={control}
+                placeholder={key === "packSize" ? "e.g. 100 g, 250 g" : key === "colour" && isClothing ? "e.g. Maroon (one colour at a time)" : key === "size" && isAbaya ? "e.g. 52, 54, 56, 58" : examples[0] ?? "Enter a value"} className={control}
                 onChange={(event) => {
                   setSelection((current) => ({ ...current, [key]: event.target.value }));
                   setDraftError("");
@@ -211,14 +233,29 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
               )}
             </div>
           ))}
-          {onlyPackSize && editing === null && !selection.packSize?.trim() && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Quick pack sizes">
-              {quickPackSizes.map((size) => {
-                const added = rows.some((row) => variantKey(row.values) === variantKey({ packSize: size }));
+          {isAbaya && sizeAndColour && editing === null && <div role="group" aria-label="Sizes available in this colour" className="flex flex-wrap gap-2">
+            {abayaSizes.map(size => {
+              const selectedSizes = (selection.size ?? "").split(",").map(value => value.trim()).filter(Boolean);
+              const chosen = selectedSizes.includes(size);
+              return <button key={size} type="button" aria-pressed={chosen} className={`${smallButton} aria-pressed:border-[var(--brand)]`}
+                onClick={() => {
+                  setSelection(current => {
+                    const sizes = (current.size ?? "").split(",").map(value => value.trim()).filter(Boolean);
+                    return { ...current, size: (sizes.includes(size) ? sizes.filter(value => value !== size) : [...sizes, size]).join(", ") };
+                  });
+                  setDraftError("");
+                }}>{chosen ? "✓" : "+"} {size}</button>;
+            })}
+          </div>}
+          {(onlyPackSize || onlyAbayaSize) && editing === null && !selection[onlyAbayaSize ? "size" : "packSize"]?.trim() && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label={onlyAbayaSize ? "Quick Abaya sizes" : "Quick pack sizes"}>
+              {quickSizes.map((size) => {
+                const values = { [onlyAbayaSize ? "size" : "packSize"]: size };
+                const added = rows.some((row) => variantKey(row.values) === variantKey(values));
                 return (
                   <button key={size} type="button" className={`${smallButton} rounded-full disabled:opacity-50`}
                     disabled={added} aria-label={added ? `${size} added` : `Add ${size}`}
-                    onClick={() => addVariant({ packSize: size })}>
+                    onClick={() => addVariant(values)}>
                     {added ? "✓" : "+"} {size}
                   </button>
                 );
@@ -230,7 +267,7 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
               <button type="button" className="min-h-10 rounded-lg bg-[var(--brand)] px-3 text-sm font-medium text-[var(--linen-light)] hover:bg-[var(--brand-hover)] disabled:opacity-50"
                 disabled={!optionKeys.every((key) => selection[key]?.trim())}
                 onClick={() => addVariant()}>
-                {editing !== null ? "Update variant" : addingSeveral ? "Add variants" : onlyPackSize ? "Add size" : "Add variant"}
+                {editing !== null ? "Update variant" : sizeAndColour ? "Add sizes for this colour" : addingSeveral ? "Add variants" : onlyPackSize ? "Add size" : "Add variant"}
               </button>
             )}
             {!optionKeys.length || showOptionMenu ? (
@@ -252,7 +289,7 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
             {hasDraft && <button type="button" className={smallButton} onClick={clearDraft}>Cancel entry</button>}
           </div>
           <p className="text-xs text-[var(--text-muted)]">
-            {activeRows.length ? "You can save with the variants you have added." : "One size or option is enough. Use commas to enter several at once."}
+            {sizeAndColour ? "Only the combinations you add are offered to customers. Set the price and stock on each row below." : activeRows.length ? "You can save with the variants you have added." : "One size or option is enough. Use commas to enter several at once."}
           </p>
         </div>
       )}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import type { ReactNode } from "react";
+import type { ProfileSaveResult } from "@/lib/account/save-profile";
 import { Camera, Check, Crop, LoaderCircle } from "lucide-react";
 import { saveProfileIdentity } from "@/app/(store)/account/identity-actions";
 import type { PhotoCropSettings } from "@/lib/account/photo-crop";
@@ -8,8 +10,14 @@ import ProfileAvatar from "./profile-avatar";
 import ProfilePhotoEditor from "./profile-photo-editor";
 import styles from "./profile-identity-form.module.css";
 
-export default function ProfileIdentityForm({ name, avatarUrl, googleUrl, variant = "account" }: { name: string; avatarUrl: string | null; googleUrl: string | null; variant?: "account" | "seller" }) {
-  const isSeller = variant === "seller";
+export default function ProfileIdentityForm({ name, avatarUrl, googleUrl, variant = "account", saveAction = saveProfileIdentity, children }: {
+  name: string; avatarUrl: string | null; googleUrl: string | null;
+  variant?: "account" | "seller" | "admin-seller";
+  saveAction?: (form: FormData) => Promise<ProfileSaveResult>;
+  children?: ReactNode;
+}) {
+  const isSeller = variant !== "account";
+  const isAdmin = variant === "admin-seller";
   const [pending, startTransition] = useTransition();
   const [sourcePhoto, setSourcePhoto] = useState<File | null>(null);
   const [cropSettings, setCropSettings] = useState<PhotoCropSettings | undefined>();
@@ -39,8 +47,10 @@ export default function ProfileIdentityForm({ name, avatarUrl, googleUrl, varian
   return (
     <section className={styles.panel} aria-labelledby="profile-identity-heading">
       <p className={styles.eyebrow}>{isSeller ? "Shop by seller" : "Make yourself at home"}</p>
-      <h2 id="profile-identity-heading">{isSeller ? "Your seller profile" : "Your profile"}</h2>
-      <p className={styles.description}>{isSeller
+      <h2 id="profile-identity-heading">{isAdmin ? "Seller profile" : isSeller ? "Your seller profile" : "Your profile"}</h2>
+      <p className={styles.description}>{isAdmin
+        ? "The shop name and photo appear publicly on the seller card and shop page. Contact and address details are saved to the seller’s account profile."
+        : isSeller
         ? "Add a profile photo or shop logo so customers can recognise your shop. Your shop name and uploaded photo appear publicly in Shop by seller and on your shop page. This also updates your account profile."
         : "Choose the name and photo you see across AthiMart. Your Google photo is used by default when available."}</p>
       <form onSubmit={event => {
@@ -52,13 +62,13 @@ export default function ProfileIdentityForm({ name, avatarUrl, googleUrl, varian
         setMessage("");
         startTransition(async () => {
           try {
-            const result = await saveProfileIdentity(form);
+            const result = await saveAction(form);
             setIsError(!result.success);
-            setMessage(result.success ? (isSeller ? "Seller profile saved. Your shop name and photo are updated." : "Profile saved. Your name and photo are updated across AthiMart.") : result.message);
+            setMessage(result.success ? (isAdmin ? "Seller profile saved. Shop details and contact information are updated." : isSeller ? "Seller profile saved. Your shop name and photo are updated." : "Profile saved. Your name and photo are updated across AthiMart.") : result.message);
             if (result.success) { setMode("keep"); setPhoto(null); setPreview(null); setSourcePhoto(null); }
           } catch {
             setIsError(true);
-            setMessage("Your profile could not be saved. Please try again.");
+            setMessage(isAdmin ? "The seller profile could not be saved. Please try again." : "Your profile could not be saved. Please try again.");
           }
         });
       }}>
@@ -74,9 +84,10 @@ export default function ProfileIdentityForm({ name, avatarUrl, googleUrl, varian
             </div>
           </div>
           <label className={styles.nameField}>{isSeller ? "Shop name" : "Display name"}<input name="fullName" key={name} defaultValue={name} required minLength={2} maxLength={120} autoComplete={isSeller ? "organization" : "name"} /></label>
+          {children}
         </fieldset>
         <div className={styles.footer}>
-          <p role="status" aria-live="polite" data-error={isError}>{message || (mode !== "keep" ? "Photo selected. Save your profile to apply it." : isSeller ? avatarUrl ? "Your uploaded photo appears on your seller card and shop page." : "Your shop initials appear until you upload a photo or logo." : "Your profile photo will appear in your account and navigation.")}</p>
+          <p role="status" aria-live="polite" data-error={isError}>{message || (mode !== "keep" ? "Photo selected. Save the profile to apply it." : isAdmin ? "Save to apply changes to this seller’s profile." : isSeller ? avatarUrl ? "Your uploaded photo appears on your seller card and shop page." : "Your shop initials appear until you upload a photo or logo." : "Your profile photo will appear in your account and navigation.")}</p>
           <button type="submit" disabled={busy}>{pending ? <LoaderCircle size={16} className={styles.spinner} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}{pending ? "Saving…" : isSeller ? "Save seller profile" : "Save profile"}</button>
         </div>
       </form>

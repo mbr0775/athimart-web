@@ -11,6 +11,7 @@ export interface ProductGalleryProps {
 
   initialUrls?: string[];
   allowEmpty?: boolean;
+  initialAttributes?: Record<string, unknown>;
 
 }
 
@@ -20,6 +21,7 @@ export default function ProductGallery({
 
   initialUrls = [],
   allowEmpty = false,
+  initialAttributes,
 
 }: ProductGalleryProps) {
 
@@ -62,6 +64,7 @@ export default function ProductGallery({
       <ProductImageUploader
 
         initialUrls={initialUrls}
+        initialAttributes={initialAttributes}
 
         maximumImages={6}
         allowEmpty={allowEmpty}

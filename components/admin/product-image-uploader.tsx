@@ -14,16 +14,22 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import {
+  useEffect,
   useRef,
   useState,
 } from "react";
 
 import { createClient } from "@/lib/supabase/client";
+import ColourImageUploadPrompt from "./colour-image-upload-prompt";
+import { isClothingProduct } from "@/lib/products/clothing-variants";
+import { readVariant } from "@/lib/products/product-variants";
+import { COLOUR_OPTIONS_KEY, colourGalleryUrls, normalizeColour, readColourImageMap } from "@/lib/products/product-colour-images";
 
 interface ProductImageUploaderProps {
   initialUrls?: string[];
   maximumImages?: number;
   allowEmpty?: boolean;
+  initialAttributes?: Record<string, unknown>;
 }
 
 const allowedImageTypes = new Set([
@@ -110,7 +116,17 @@ export function ProductImageUploader({
   initialUrls = [],
   maximumImages = 6,
   allowEmpty = false,
+  initialAttributes = {},
 }: Readonly<ProductImageUploaderProps>) {
+  const root = useRef<HTMLDivElement>(null);
+  const [savedColours] = useState(() => [
+    ...((Array.isArray(initialAttributes[COLOUR_OPTIONS_KEY]) ? initialAttributes[COLOUR_OPTIONS_KEY] : []) as string[]),
+    readVariant(initialAttributes).values.colour ?? "",
+  ].filter((value): value is string => typeof value === "string" && Boolean(value)));
+  const [isClothing, setIsClothing] = useState(false);
+  const [colours, setColours] = useState<string[]>(savedColours);
+  const [imageColours, setImageColours] = useState(() => readColourImageMap(initialAttributes));
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const fileInputRef =
     useRef<HTMLInputElement>(
       null
@@ -119,7 +135,7 @@ export function ProductImageUploader({
   const [imageUrls, setImageUrls] =
     useState<string[]>(() =>
       getUniqueUrls(
-        initialUrls,
+        colourGalleryUrls(initialAttributes, initialUrls),
         maximumImages
       )
     );
@@ -132,6 +148,43 @@ export function ProductImageUploader({
 
   const [error, setError] =
     useState("");
+
+  useEffect(() => {
+    const form = root.current?.closest("form");
+    if (!form) return;
+    const read = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "";
+    const sync = () => {
+      setIsClothing(isClothingProduct(read("category"), read("subCategory")));
+      let rows: { values?: { colour?: string } }[] = [];
+      try { const value = JSON.parse(read("variantRows") || "[]"); if (Array.isArray(value)) rows = value; }
+      catch { /* Ignore an unfinished variant entry while editing the form. */ }
+      const available = [...savedColours, ...rows.flatMap(row => typeof row.values?.colour === "string" ? [row.values.colour.trim()] : [])];
+      setColours([...new Map(available.filter(Boolean).map(colour => [normalizeColour(colour), colour])).values()]);
+    };
+    const afterChange = () => queueMicrotask(sync);
+    afterChange();
+    form.addEventListener("change", afterChange);
+    form.addEventListener("input", afterChange);
+    form.addEventListener("productvariantschange", afterChange);
+    return () => {
+      form.removeEventListener("change", afterChange);
+      form.removeEventListener("input", afterChange);
+      form.removeEventListener("productvariantschange", afterChange);
+    };
+  }, [savedColours]);
+
+  useEffect(() => {
+    const form = root.current?.closest("form");
+    if (!form) return;
+    const beforeSave = (event: Event) => {
+      if (!uploading && !pendingFiles.length) return;
+      event.preventDefault();
+      setError("Finish uploading and assigning colours to your photos before saving.");
+      root.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    form.addEventListener("submit", beforeSave, true);
+    return () => form.removeEventListener("submit", beforeSave, true);
+  }, [uploading, pendingFiles.length]);
 
   const availableSlots =
     Math.max(
@@ -152,7 +205,8 @@ export function ProductImageUploader({
   }
 
   async function uploadImages(
-    files: File[]
+    files: File[],
+    assignments: string[] = [],
   ) {
     setError("");
     setUploadProgress("");
@@ -377,6 +431,8 @@ export function ProductImageUploader({
 
       setUploadProgress("");
     } finally {
+      if (uploadedUrls.length) setImageColours(current => ({ ...current,
+        ...Object.fromEntries(uploadedUrls.map((url, index) => [url, assignments[index] ?? ""])) }));
       setUploading(false);
 
       if (
@@ -503,7 +559,9 @@ export function ProductImageUploader({
   }
 
   return (
-    <div>
+    <div ref={root}>
+      <input type="hidden" name="imageUploadPending" value={String(uploading || pendingFiles.length > 0)} />
+      {isClothing && <input type="hidden" name="colourImages" value={JSON.stringify(Object.fromEntries(imageUrls.map(url => [url, imageColours[url] ?? ""])))} />}
       <input
         ref={fileInputRef}
         type="file"
@@ -519,9 +577,15 @@ export function ProductImageUploader({
                 []
             );
 
-          void uploadImages(
-            files
-          );
+          if (isClothing && files.length) {
+            if (files.length > availableSlots || files.some(file => !allowedImageTypes.has(file.type) || file.size <= 0 || file.size > maximumFileSize)) {
+              setError(`Choose up to ${availableSlots} JPG, PNG or WebP photos, at most 5 MB each.`);
+              event.target.value = "";
+              return;
+            }
+            setError("");
+            setPendingFiles(files);
+          } else void uploadImages(files);
         }}
       />
 
@@ -544,7 +608,7 @@ export function ProductImageUploader({
       <button
         type="button"
         disabled={
-          uploading ||
+          uploading || pendingFiles.length > 0 ||
           availableSlots <= 0
         }
         onClick={
@@ -586,6 +650,10 @@ export function ProductImageUploader({
           {maximumImages} images used
         </span>
       </button>
+
+      {pendingFiles.length > 0 && <ColourImageUploadPrompt files={pendingFiles} colours={colours} uploading={uploading}
+        onUpload={assignments => { void uploadImages(pendingFiles, assignments).finally(() => setPendingFiles([])); }}
+        onCancel={() => { setPendingFiles([]); setError(""); if (fileInputRef.current) fileInputRef.current.value = ""; }} />}
 
       {/* Error message */}
       {error && (
@@ -629,11 +697,11 @@ export function ProductImageUploader({
           />
 
           <p className="font-body text-xs leading-5 text-[var(--text-soft)]">
-            Image number 1 is the
+            {isClothing ? "The first photo assigned to each colour is its main photo. Reorder photos or use Make Primary to change it. General photos appear after the selected colour’s photos." : <>Image number 1 is the
             primary image. Use the
             arrows to change the image
             order or select Make
-            Primary.
+            Primary.</>}
           </p>
         </div>
       )}
@@ -647,7 +715,9 @@ export function ProductImageUploader({
               imageIndex
             ) => {
               const isPrimary =
-                imageIndex === 0;
+                isClothing && imageColours[imageUrl]
+                  ? imageUrls.find(url => normalizeColour(imageColours[url] ?? "") === normalizeColour(imageColours[imageUrl])) === imageUrl
+                  : imageIndex === 0;
 
               const canMoveLeft =
                 imageIndex > 0;
@@ -697,13 +767,23 @@ export function ProductImageUploader({
                         />
 
                         <span className="text-white!">
-                          Primary
+                          {isClothing && imageColours[imageUrl] ? "Colour primary" : "Primary"}
                         </span>
                       </span>
                     )}
                   </div>
 
                   {/* Ordering controls */}
+                  {isClothing && <label className="mt-3 block text-sm font-medium">
+                    Colour for image {imageIndex + 1}
+                    <select value={imageColours[imageUrl] ?? ""} disabled={uploading}
+                      onChange={event => setImageColours(current => ({ ...current, [imageUrl]: event.target.value }))}
+                      className="mt-2 min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[var(--text)]">
+                      <option value="">All colours / general photo</option>
+                      {imageColours[imageUrl] && !colours.includes(imageColours[imageUrl]) && <option value={imageColours[imageUrl]}>{imageColours[imageUrl]} (check variant colour)</option>}
+                      {colours.map(colour => <option key={colour} value={colour}>{colour}</option>)}
+                    </select>
+                  </label>}
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -789,7 +869,7 @@ export function ProductImageUploader({
 
                       <span>
                         {isPrimary
-                          ? "Primary Image"
+                          ? isClothing && imageColours[imageUrl] ? "Colour primary" : "Primary Image"
                           : "Make Primary"}
                       </span>
                     </button>

@@ -1016,6 +1016,17 @@ export const productCategories: ProductCategory[] = [
           "Shop women’s clothing for different styles, occasions and everyday wear through AthiMart.",
       },
       {
+        name: "Abayas",
+        slug: "abayas",
+        shortDescription:
+          "Abayas for everyday wear, weddings and special occasions.",
+        description:
+          "Browse abayas in available sizes, colours and fabrics, including Nidha, chiffon and velvet. Review collection, design, import origin and care details supplied by each seller.",
+        seoTitle: "Abayas and Modest Fashion",
+        metaDescription:
+          "Shop everyday, wedding and occasion abayas in available sizes and fabrics through AthiMart.",
+      },
+      {
         name: "Shoes",
         slug: "shoes",
         shortDescription:

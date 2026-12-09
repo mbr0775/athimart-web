@@ -4,6 +4,7 @@ import "server-only";
 
 import { getCurrentSeller } from "@/lib/auth/seller";
 import { createClient } from "@/lib/supabase/server";
+import { editableColourGallery } from "./colour-image-group-service";
 
 export interface SellerEditableProduct {
   id: string;
@@ -443,7 +444,6 @@ export async function getSellerEditableProduct(
     return null;
   }
 
-  return mapEditableProduct(
-    data as ProductRow
-  );
+  const product = mapEditableProduct(data as ProductRow);
+  return editableColourGallery(supabase, product, { vendorId: user.id, official: false, country: product.countryCode });
 }

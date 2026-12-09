@@ -9,6 +9,7 @@ import { getCurrentAdmin } from "@/lib/auth/admin";
 
 import { createClient } from "@/lib/supabase/server";
 import { toStringValue } from "./product-utils";
+import { editableColourGallery } from "./colour-image-group-service";
 
 
 
@@ -880,10 +881,8 @@ export async function getAdminEditableProduct(
 
 
 
-  return mapEditableProduct(
-
-    data as ProductRow
-
-  );
+  const product = mapEditableProduct(data as ProductRow);
+  return editableColourGallery(supabase, product, { vendorId: data.vendor_id ?? null,
+    official: data.is_official_listing === true, country: product.countryCode });
 
 }

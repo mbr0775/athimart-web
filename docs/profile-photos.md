@@ -28,6 +28,28 @@ sellers and signed-out visitors use the approved-shop directory and the public
 seller-photo projection described below. Unsaved crop previews remain confined
 to the profile editor.
 
+### Admin seller profile editing
+
+Administrators can open **Admin → Sellers → Edit profile** to update an approved
+seller's shop name, cropped photo, phone and address. The same saved profile is
+used by the seller dashboard, seller card and shop page. Account email, role,
+approval status and blocking status are excluded from this form's update payload.
+Blocked approved sellers can still have their profile corrected by an admin.
+
+Apply `supabase/migrations/20261209090000_admin_seller_profile_editing.sql` to the
+same Supabase project configured by `NEXT_PUBLIC_SUPABASE_URL`. This adds narrow
+admin policies for approved seller profiles and their avatar folders while
+preserving the existing owner policies. It uses `public.user_roles` to verify the
+admin in the database; no service-role key is needed. If CLI access is unavailable,
+run this file in that project's Supabase SQL Editor. The usual avatar bucket and
+contact/address columns must already be installed.
+
+Uploads use unique paths under the **seller's** user ID, are decoded and encoded
+as WebP on the server, and are downloaded to verify the stored bytes before the
+profile changes. A failed profile update removes only the new upload. Previous
+owned uploads are removed after a successful update. The existing profile-name
+trigger refreshes product seller attribution; historical order names stay intact.
+
 ### Public photos in Home → Shop by seller
 
 `find_marketplace_shop_photos` returns only each approved, unblocked seller's ID,

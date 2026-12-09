@@ -1,4 +1,7 @@
 import { useState } from "react";
+import AbayaDetailFields from "@/components/products/abaya-detail-fields";
+import { isAbayaProduct } from "@/lib/products/abaya-details";
+import FashionCountryField from "@/components/products/fashion-country-field";
 
 export interface CategoryOption {
   name: string;
@@ -13,8 +16,9 @@ interface ProductCategoryFieldsProps {
   initialCategory?: string;
   initialSubcategory?: string;
   inputClassName: (field: CategoryField) => string;
-  errors: Partial<Record<CategoryField, string>>;
-  onChange?: (field: CategoryField) => void;
+  errors: Record<string, string | undefined>;
+  onChange?: (field: string) => void;
+  attributes?: Record<string, unknown>;
 }
 
 export function ProductCategoryFields({
@@ -24,6 +28,7 @@ export function ProductCategoryFields({
   inputClassName,
   errors,
   onChange,
+  attributes,
 }: ProductCategoryFieldsProps) {
   const [category, setCategory] = useState(initialCategory);
   const [subcategory, setSubcategory] = useState(initialCategory ? initialSubcategory : "");
@@ -34,7 +39,7 @@ export function ProductCategoryFields({
     <fieldset className="min-w-0 rounded-2xl border border-[var(--border)] p-4 sm:col-span-2 sm:p-5">
       <legend className="px-2 font-body text-sm font-semibold text-[var(--text)]">Product category</legend>
       <p id="seller-category-help" className="mb-4 text-sm text-[var(--text-muted)]">
-        For crackers and biscuits, choose Grocery, then Biscuits &amp; Snacks.
+        For Abayas, choose Fashion, then Abayas. For crackers and biscuits, choose Grocery, then Biscuits &amp; Snacks.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label data-product-field="category">
@@ -83,6 +88,10 @@ export function ProductCategoryFields({
           {errors.subCategory && <p id="subCategory-error" className="mt-2 text-sm text-[var(--sale)]">{errors.subCategory}</p>}
         </label>
       </div>
+      {category === "Fashion" && <FashionCountryField attributes={attributes} errors={errors} onChange={onChange} />}
+      {isAbayaProduct(category, subcategory) && (
+        <AbayaDetailFields attributes={attributes} errors={errors} onChange={onChange} />
+      )}
     </fieldset>
   );
 }

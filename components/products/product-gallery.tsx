@@ -31,6 +31,7 @@ interface ProductGalleryProps {
   companyName: string;
   fallbackEmoji: string;
   discountPercent: number;
+  presentation?: "default" | "fashion";
 }
 
 const IMAGE_SIZES = "(max-width: 767px) 90vw, (max-width: 1023px) 85vw, 46vw";
@@ -42,6 +43,7 @@ export function ProductGallery({
   companyName,
   fallbackEmoji,
   discountPercent,
+  presentation = "default",
 }: Readonly<ProductGalleryProps>) {
   const galleryImages = useMemo(
     () =>
@@ -62,7 +64,7 @@ export function ProductGallery({
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const helpId = useId();
   const reduceMotion = useReducedMotionPreference();
-  const motionEnabled = !reduceMotion && !isMotionPaused;
+  const motionEnabled = presentation !== "fashion" && !reduceMotion && !isMotionPaused;
   const { scrollYProgress } = useScroll({
     target: galleryRef,
     offset: ["start end", "end start"],
@@ -151,6 +153,7 @@ export function ProductGallery({
     <section
       ref={galleryRef}
       className={styles.gallery}
+      data-presentation={presentation}
       aria-label={`${productName} image gallery`}
     >
       <div className={styles.sticky}>
@@ -319,7 +322,9 @@ export function ProductGallery({
             <span className={styles.hint}>
               <MousePointer2 size={13} aria-hidden="true" />
               <span>
-                {reduceMotion
+                {presentation === "fashion"
+                  ? "Explore fabric & detail"
+                  : reduceMotion
                   ? "Explore every detail"
                   : isMotionPaused
                     ? "Motion paused"
@@ -348,7 +353,7 @@ export function ProductGallery({
                 "Product preview"
               )}
             </span>
-            {!reduceMotion && (
+            {presentation !== "fashion" && !reduceMotion && (
               <button
                 type="button"
                 className={styles.motionButton}

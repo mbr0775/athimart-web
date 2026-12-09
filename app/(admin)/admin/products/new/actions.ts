@@ -1,5 +1,9 @@
 "use server";
 
+import { applyColourImages, parseColourImages, validateColourImages } from "@/lib/products/product-colour-images";
+
+import { mergeFashionDetails } from "@/lib/products/fashion-details";
+
 import { parseVariantRows, withoutVariantFields } from "@/lib/products/product-variants";
 import { buildVariantRows, checkCustomProductSku, getListingToken, isProductSkuConflict } from "@/lib/products/product-variant-save";
 import { productListingEmoji, productListingSku, productListingSlug } from "@/lib/products/product-listing-identifiers";
@@ -273,6 +277,11 @@ export async function createProduct(
     string
   > = {};
   const variants = parseVariantRows(formData);
+  const colourImages = parseColourImages(formData, imageResult.urls);
+  const colourImageError = validateColourImages(colourImages, variants.valid ? variants.rows.map(row => row.values) : []);
+  if (colourImageError) fieldErrors.imageUrls = colourImageError;
+  const abayaDetails = mergeFashionDetails(formData, attributesResult.attributes);
+  Object.assign(fieldErrors, abayaDetails.fieldErrors);
   if (!variants.valid) fieldErrors.variants = variants.error;
 
   if (shippedBy.length > 120) {
@@ -435,7 +444,7 @@ export async function createProduct(
   const skuError = await checkCustomProductSku(supabase, sku);
   if (skuError) return { message: "Check the inventory SKU.", fieldErrors: { sku: skuError } };
 
-  const rows = buildVariantRows({
+  const rows = applyColourImages(buildVariantRows({
         slug,
         name,
         ...assignment.listing,
@@ -475,11 +484,11 @@ export async function createProduct(
         image_urls:
           imageResult.urls,
         attributes:
-          { ...withoutVariantFields(attributesResult.attributes) },
+          { ...withoutVariantFields(abayaDetails.attributes) },
         country_code: "LK",
         updated_at:
           new Date().toISOString(),
-      }, variants);
+      }, variants), colourImages);
   const { error: insertError } = await supabase.from("products").insert(rows);
 
   if (insertError) {

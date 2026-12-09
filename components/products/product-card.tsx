@@ -11,6 +11,10 @@ import {
 import { getProductPath } from "@/lib/products/product-url";
 import type { Product } from "@/types/product";
 import styles from "./product-card.module.css";
+import { isAbayaProduct } from "@/lib/products/abaya-details";
+import { abayaAttribute } from "@/lib/products/abaya-storefront";
+import { readVariant } from "@/lib/products/product-variants";
+import { fashionImportCountry } from "@/lib/products/fashion-details";
 
 interface ProductCardProps {
   product: Product;
@@ -62,10 +66,23 @@ export function ProductCard({
   const productType =
     product.subCategory ||
     product.category;
+  const abaya = isAbayaProduct(product.category, product.subCategory);
+  const collection = abaya ? abayaAttribute(product.attributes, "Collection") : "";
+  const fabric = abaya ? abayaAttribute(product.attributes, "Material") : "";
+  const currentSize = abaya ? readVariant(product.attributes).values.size : undefined;
+  const importCountry = product.category === "Fashion" ? fashionImportCountry(product.attributes) : "";
+  const sizes = product.availableSizes ?? (currentSize ? [currentSize] : []);
+  const fashionDetails = (abaya && (fabric || sizes.length > 0)) || importCountry ? (
+    <div className={styles.fashionDetails}>
+      {fabric && <p>{fabric}</p>}
+      {abaya && sizes.length > 0 && <p>Sizes <span>{sizes.join(" · ")}</span></p>}
+      {importCountry && <p>Imported from <span>{importCountry}</span></p>}
+    </div>
+  ) : null;
 
   if (variant === "editorial") {
     return (
-      <article className={styles.card}>
+      <article className={styles.card} data-product-presentation={abaya ? "abaya" : undefined}>
         <Link href={getProductPath(product)} aria-label={`View ${product.name}`} className={styles.productLink}>
           <div className={styles.imageStage}>
             {product.imageUrls[0] ? (
@@ -92,8 +109,9 @@ export function ProductCard({
             </span>
           </div>
           <div className={styles.details}>
-            <p className={styles.category}>{brandName} · {productType}</p>
+            <p className={styles.category}>{abaya ? collection || "The Abaya edit" : `${brandName} · ${productType}`}</p>
             <h3 className={styles.productName}>{product.name}</h3>
+            {fashionDetails}
             <p className={styles.sellerName}>{sellerName ? `Sold by ${sellerName}` : "Seller not listed"}</p>
             {shippedBy && <p className={styles.shippedBy}>Shipped by {shippedBy}</p>}
             <div className={styles.cardFooter}>
@@ -121,6 +139,7 @@ export function ProductCard({
   return (
     <article className="group h-full min-w-0">
       <Link
+        data-product-presentation={abaya ? "abaya" : undefined}
         href={getProductPath(product)}
         aria-label={`View ${product.name}`}
         className="flex h-full flex-col overflow-hidden border border-[var(--border)] bg-[var(--surface)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[var(--black)] hover:shadow-[0_18px_45px_rgba(23,23,23,0.11)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--black)]"
@@ -184,6 +203,7 @@ export function ProductCard({
               {productType}
             </p>
             <p className={styles.sellerName}>{sellerName ? `Sold by ${sellerName}` : "Seller not listed"}</p>
+            {fashionDetails}
             {shippedBy && <p className={styles.shippedBy}>Shipped by {shippedBy}</p>}
           </div>
 
