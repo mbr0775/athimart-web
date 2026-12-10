@@ -74,6 +74,50 @@ const common = {
   "@/lib/fonts": { editorialFont: { variable: "editorial-font" } },
 };
 
+test("Abaya origin prefers the import country, falls back to legacy origin and never uses the sales market", () => {
+  const { abayaOrigin } = loader()("lib/products/abaya-storefront.ts");
+  assert.equal(abayaOrigin({ "Import country": " United Arab Emirates ", "Imported from": "Dubai" }), "United Arab Emirates");
+  assert.equal(abayaOrigin({ "Imported from": " Dubai, UAE " }), "Dubai, UAE");
+  assert.equal(abayaOrigin({ country_code: "LK", "Import country": 123 }), "");
+});
+
+test("Abaya showcase filters real origins, excludes other categories and preserves listings without an origin", () => {
+  let selected = null;
+  const hooks = { ...React, useId: () => "showcase-test", useState: () => [selected, value => { selected = value; }] };
+  const Showcase = loader({ ...common, react: hooks, "next/image": { __esModule: true, default: "mock-image" } })("components/home/abaya-showcase.tsx").default;
+  const items = [product(), { ...product(), id: "turkey", name: "Turkish abaya", attributes: { "Import country": "Turkey" } },
+    { ...product(), id: "unknown", name: "Origin pending abaya", attributes: {} },
+    { ...product(), id: "grocery", name: "Grocery item", category: "Grocery" }];
+  const props = { products: items, collection: true };
+  const nodes = root => !root || typeof root !== "object" ? [] : Array.isArray(root) ? root.flatMap(nodes) : [root, ...nodes(root.props?.children)];
+  let tree = Showcase(props);
+  let html = renderToStaticMarkup(tree);
+  assert.match(html, /Showing 3 of 3 abayas/);
+  assert.match(html, /Origin not specified/);
+  assert.ok(!html.includes("Grocery item"));
+  const turkey = nodes(tree).find(node => node.type === "button" && node.props.children[0] === "Turkey");
+  turkey.props.onClick();
+  html = renderToStaticMarkup(Showcase(props));
+  assert.match(html, /Showing 1 of 1 abayas/);
+  assert.match(html, /Turkish abaya/);
+  assert.ok(!html.includes("Origin pending abaya"));
+  assert.ok(!html.includes("Beadwork abaya"));
+  tree = Showcase(props);
+  nodes(tree).find(node => node.type === "button" && node.props.children[0] === "All origins ").props.onClick();
+  assert.match(renderToStaticMarkup(Showcase(props)), /Showing 3 of 3 abayas/);
+});
+
+test("Abaya showcase limits the home preview and handles empty and failed collections honestly", () => {
+  const Showcase = loader({ ...common, "next/image": { __esModule: true, default: "mock-image" } })("components/home/abaya-showcase.tsx").default;
+  const products = Array.from({ length: 6 }, (_, index) => ({ ...product(), id: `abaya-${index}` }));
+  const render = props => renderToStaticMarkup(React.createElement(Showcase, props));
+  assert.match(render({ products }), /Showing 4 of 6 abayas/);
+  assert.match(render({ products, collection: true }), /Showing 6 of 6 abayas/);
+  assert.match(render({ products: [] }), /A new edit is on its way/);
+  assert.match(render({ products: [], hasError: true }), /temporarily unavailable/);
+  assert.ok(!render({ products: [] }).includes("United Arab Emirates"));
+});
+
 test("Abaya presentation shows saved fashion details, real size choices and the selected variant's purchase data", () => {
   const View = loader(common)("components/products/abaya-product-view.tsx").default;
   const html = renderToStaticMarkup(React.createElement(View, { product: product(), variants }));

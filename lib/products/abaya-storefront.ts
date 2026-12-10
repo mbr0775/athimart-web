@@ -1,6 +1,6 @@
 import type { Product } from "@/types/product";
 import { abayaDetailFields } from "./abaya-details";
-import { IMPORT_COUNTRY_LABEL } from "./fashion-details";
+import { fashionImportCountry, IMPORT_COUNTRY_LABEL } from "./fashion-details";
 import { nameWithoutOptions, productSpecifications, readVariant } from "./product-variants";
 export { clothingVariantOptions as abayaVariantOptions } from "./clothing-variants";
 
@@ -11,6 +11,11 @@ export function abayaAttribute(attributes: Record<string, unknown>, label: strin
 
 export function abayaTitle(product: Pick<Product, "name" | "attributes">) {
   return nameWithoutOptions(product.name, readVariant(product.attributes).values);
+}
+
+/** Prefer the saved country; preserve the seller's origin on older listings. */
+export function abayaOrigin(attributes: Record<string, unknown>) {
+  return fashionImportCountry(attributes) || abayaAttribute(attributes, "Imported from");
 }
 
 export function abayaSpecifications(attributes: Record<string, unknown>) {

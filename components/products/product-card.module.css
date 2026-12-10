@@ -48,11 +48,20 @@
   .productLink, .image, .imageCta, .productArrow { transition: none; }
   .productLink:hover, .productLink:hover .image, .productLink:hover .productArrow { transform: none; }
 }
-.card[data-product-presentation="abaya"] .imageStage { aspect-ratio: 3 / 4; border-radius: 10px; background: var(--surface, #fff); }
+.card[data-product-presentation="abaya"] .imageStage { aspect-ratio: 3 / 4; border-radius: 4px; background: #ede7dc; border-color: #e1d8c9; }
 .card[data-product-presentation="abaya"] .image { object-fit: contain; padding: 12px; mix-blend-mode: normal; }
 .card[data-product-presentation="abaya"] .productName { font-family: var(--font-editorial), Georgia, serif; font-size: clamp(20px,1.8vw,27px); font-weight: 400; line-height: 1.25; min-height: 2.5em; }
 .fashionDetails { margin: 9px 0 0; color: #62634f; font-size: 11px; line-height: 1.7; }
 .fashionDetails p { margin: 3px 0 0; overflow-wrap: anywhere; }
 .fashionDetails span { margin-left: 5px; color: var(--text); }
+.importOrigin { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #ded7c9; color: #574631; }
+.importOrigin > svg { flex-shrink: 0; }
+.importOrigin > div { min-width: 0; }
+.importOrigin span { display: block; margin-bottom: 3px; font-size: 8px; letter-spacing: .1em; line-height: 1.6; text-transform: uppercase; }
+.importOrigin strong { display: block; font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.card[data-product-presentation="abaya"] .category { white-space: normal; }
+.card[data-product-presentation="abaya"] .imageCta { border-radius: 3px; }
+.card[data-product-presentation="abaya"] .details { padding-top: 16px; }
+.card[data-product-presentation="abaya"] .productArrow { width: 44px; height: 44px; }
 [data-product-presentation="abaya"] > div:first-child > img { mix-blend-mode: normal; }
-@media (max-width: 767px) { .card[data-product-presentation="abaya"] .productName { font-size: 21px; } .fashionDetails { font-size: 10px; } }
+@media (max-width: 767px) { .card[data-product-presentation="abaya"] .productName { font-size: 21px; } .fashionDetails { font-size: 10px; } .importOrigin { gap: 6px; } .importOrigin strong { font-size: 11px; } }

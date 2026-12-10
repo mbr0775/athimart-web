@@ -6,13 +6,14 @@ import {
   ArrowUpRight,
   CheckCircle2,
   CircleX,
+  Globe2,
 } from "lucide-react";
 
 import { getProductPath } from "@/lib/products/product-url";
 import type { Product } from "@/types/product";
 import styles from "./product-card.module.css";
 import { isAbayaProduct } from "@/lib/products/abaya-details";
-import { abayaAttribute } from "@/lib/products/abaya-storefront";
+import { abayaAttribute, abayaOrigin } from "@/lib/products/abaya-storefront";
 import { readVariant } from "@/lib/products/product-variants";
 import { fashionImportCountry } from "@/lib/products/fashion-details";
 
@@ -69,14 +70,17 @@ export function ProductCard({
   const abaya = isAbayaProduct(product.category, product.subCategory);
   const collection = abaya ? abayaAttribute(product.attributes, "Collection") : "";
   const fabric = abaya ? abayaAttribute(product.attributes, "Material") : "";
+  const design = abaya ? abayaAttribute(product.attributes, "Design or work") : "";
+  const origin = abaya ? abayaOrigin(product.attributes) : "";
   const currentSize = abaya ? readVariant(product.attributes).values.size : undefined;
   const importCountry = product.category === "Fashion" ? fashionImportCountry(product.attributes) : "";
   const sizes = product.availableSizes ?? (currentSize ? [currentSize] : []);
-  const fashionDetails = (abaya && (fabric || sizes.length > 0)) || importCountry ? (
+  const fashionDetails = (abaya && (fabric || design || sizes.length > 0)) || (!abaya && importCountry) ? (
     <div className={styles.fashionDetails}>
       {fabric && <p>{fabric}</p>}
+      {design && <p>{design}</p>}
       {abaya && sizes.length > 0 && <p>Sizes <span>{sizes.join(" · ")}</span></p>}
-      {importCountry && <p>Imported from <span>{importCountry}</span></p>}
+      {!abaya && importCountry && <p>Imported from <span>{importCountry}</span></p>}
     </div>
   ) : null;
 
@@ -109,6 +113,7 @@ export function ProductCard({
             </span>
           </div>
           <div className={styles.details}>
+            {abaya && <div className={styles.importOrigin}><Globe2 size={15} strokeWidth={1.4} aria-hidden="true" /><div><span>Imported from</span><strong>{origin || "Origin not specified"}</strong></div></div>}
             <p className={styles.category}>{abaya ? collection || "The Abaya edit" : `${brandName} · ${productType}`}</p>
             <h3 className={styles.productName}>{product.name}</h3>
             {fashionDetails}
@@ -190,6 +195,7 @@ export function ProductCard({
 
         {/* Product information */}
         <div className="flex flex-1 flex-col p-3.5 sm:p-5">
+          {abaya && <div className={styles.importOrigin}><Globe2 size={15} strokeWidth={1.4} aria-hidden="true" /><div><span>Imported from</span><strong>{origin || "Origin not specified"}</strong></div></div>}
           <div>
             <p className="truncate font-body text-[9px] font-semibold uppercase leading-normal tracking-[0.2em] text-[var(--text-muted)] sm:text-[10px]">
               {brandName}

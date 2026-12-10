@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { CollectionView } from "@/components/products/collection-view";
+import AbayaShowcase from "@/components/home/abaya-showcase";
+import { isAbayaProduct } from "@/lib/products/abaya-details";
 import { categoryCoverPhotos } from "@/config/category-images";
 import {
   getCategoryBySlug,
@@ -195,7 +197,11 @@ export default async function SubcategoryPage({
         }}
       />
 
-      <CollectionView title={subcategory.name} eyebrow={category.name} description={subcategory.description} image={`https://images.unsplash.com/${categoryCoverPhotos[category.slug]}?auto=format&fit=crop&w=1000&q=85`} canonicalPath={canonicalPath} breadcrumbs={[{label:"Home",href:"/"},{label:category.name,href:getCategoryPath(category.slug)},{label:subcategory.name}]} collections={[{label:"All "+category.name,href:getCategoryPath(category.slug)},...category.subcategories.map(item=>({label:item.name,href:getSubcategoryPath(category.slug,item.slug)}))]} products={products} hasError={Boolean(errorMessage)} />
+      {isAbayaProduct(category.name, subcategory.name) ? (
+        <AbayaShowcase products={products} collection hasError={Boolean(errorMessage)} />
+      ) : (
+        <CollectionView title={subcategory.name} eyebrow={category.name} description={subcategory.description} image={`https://images.unsplash.com/${categoryCoverPhotos[category.slug]}?auto=format&fit=crop&w=1000&q=85`} canonicalPath={canonicalPath} breadcrumbs={[{label:"Home",href:"/"},{label:category.name,href:getCategoryPath(category.slug)},{label:subcategory.name}]} collections={[{label:"All "+category.name,href:getCategoryPath(category.slug)},...category.subcategories.map(item=>({label:item.name,href:getSubcategoryPath(category.slug,item.slug)}))]} products={products} hasError={Boolean(errorMessage)} />
+      )}
     </>
   );
 }

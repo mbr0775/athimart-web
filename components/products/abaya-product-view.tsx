@@ -1,8 +1,8 @@
 import Link from "@/components/navigation/navigation-link";
-import { ArrowLeft, ArrowUpRight, ChevronRight, Ruler, ShoppingBag, Store, Truck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronRight, Globe2, Ruler, ShoppingBag, Store, Truck } from "lucide-react";
 import AddToCartButton from "@/components/cart/add-to-cart-button";
 import { ProductGallery } from "./product-gallery";
-import { abayaAttribute, abayaSpecifications, abayaTitle } from "@/lib/products/abaya-storefront";
+import { abayaAttribute, abayaOrigin, abayaSpecifications, abayaTitle } from "@/lib/products/abaya-storefront";
 import { readVariant } from "@/lib/products/product-variants";
 import ClothingVariantPicker from "./clothing-variant-picker";
 import { getShopPath } from "@/lib/shops/shop-identity";
@@ -17,6 +17,7 @@ const money = (value: number) => `Rs ${new Intl.NumberFormat("en-LK", { maximumF
 export default function AbayaProductView({ product, variants }: { product: Product; variants: VariantOption[] }) {
   const title = abayaTitle(product);
   const collection = abayaAttribute(product.attributes, "Collection");
+  const origin = abayaOrigin(product.attributes);
   const specifications = abayaSpecifications(product.attributes);
   const selected = readVariant(product.attributes).values;
   const hasPrice = product.prices.LKR > 0;
@@ -42,6 +43,10 @@ export default function AbayaProductView({ product, variants }: { product: Produ
             <p className={styles.eyebrow}>The Abaya edit</p>
             {collection && <p className={styles.collection}>{collection}</p>}
             <h1 id="product-title" className={styles.title}>{title}</h1>
+            <div className={styles.origin}>
+              <Globe2 size={25} strokeWidth={1.2} aria-hidden="true" />
+              <div><p>Imported from</p><strong>{origin || "Origin not specified"}</strong><span>{origin ? "Import origin provided by the seller" : "This seller has not added an import origin yet"}</span></div>
+            </div>
             {product.sellerName && <p className={styles.seller}>Sold by {product.shopId
               ? <Link href={getShopPath(product.shopId)}>{product.sellerName} <ArrowUpRight size={13} aria-hidden="true" /></Link>
               : product.sellerName}</p>}
