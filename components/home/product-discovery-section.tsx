@@ -1,3 +1,5 @@
+import ProductVideoPreview, { ProductVideoPoster } from "@/components/products/product-video-preview";
+import { readProductVideo } from "@/lib/products/product-video";
 import Image from "next/image";
 import Link from "@/components/navigation/navigation-link";
 import { ArrowUpRight } from "lucide-react";
@@ -8,9 +10,9 @@ import type { Product } from "@/types/product";
 import styles from "./product-discovery-section.module.css";
 
 const categoryCards = [
-  { id: "digital", name: "Digital devices", category: "Explore technology", href: "/category/digital-products", image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1000&q=85", price: null, sellerName: "", emoji: "" },
-  { id: "fashion", name: "Everyday style", category: "Explore fashion", href: "/category/fashion", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=85", price: null, sellerName: "", emoji: "" },
-  { id: "audio", name: "Audio essentials", category: "Explore accessories", href: "/category/digital-products/audio-devices", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=85", price: null, sellerName: "", emoji: "" },
+  { id: "digital", name: "Digital devices", category: "Explore technology", href: "/category/digital-products", image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1000&q=85", price: null, sellerName: "", emoji: "", video: null },
+  { id: "fashion", name: "Everyday style", category: "Explore fashion", href: "/category/fashion", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=85", price: null, sellerName: "", emoji: "", video: null },
+  { id: "audio", name: "Audio essentials", category: "Explore accessories", href: "/category/digital-products/audio-devices", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=85", price: null, sellerName: "", emoji: "", video: null },
 ];
 
 export default function ProductDiscoverySection({ products }: { products: Product[] }) {
@@ -21,6 +23,7 @@ export default function ProductDiscoverySection({ products }: { products: Produc
     sellerName: product.sellerName,
     href: getProductPath(product),
     image: product.imageUrls[0],
+    video: readProductVideo(product.attributes),
     price: product.prices.LKR > 0 ? `Rs ${product.prices.LKR.toLocaleString("en-LK")}` : null,
     emoji: product.emoji || "📦",
   }));
@@ -45,8 +48,8 @@ export default function ProductDiscoverySection({ products }: { products: Produc
 
         <div className={styles.productGrid} data-count={cards.length}>
           {cards.map((card, index) => (
+            <div key={card.id} className={`${styles.cardShell} ${index === 0 ? styles.primaryCard : ""}`}>
             <Link
-              key={card.id}
               href={card.href}
               aria-label={catalogCards.length > 0 ? `View ${card.name}` : `Browse ${card.name.toLowerCase()}`}
               className={`${styles.productCard} ${index === 0 ? styles.primaryCard : ""}`}
@@ -60,7 +63,7 @@ export default function ProductDiscoverySection({ products }: { products: Produc
                     sizes={index === 0 ? "(max-width: 767px) calc(100vw - 40px), 28vw" : "(max-width: 767px) 45vw, 28vw"}
                     className={catalogCards.length > 0 ? styles.catalogImage : styles.categoryImage}
                   />
-                ) : (
+                ) : card.video ? <ProductVideoPoster video={card.video} name={card.name} className={styles.catalogImage} /> : (
                   <span className={styles.placeholder} aria-hidden="true">{card.emoji}</span>
                 )}
               </div>
@@ -72,6 +75,8 @@ export default function ProductDiscoverySection({ products }: { products: Produc
                 <ArrowUpRight size={18} aria-hidden="true" className={styles.productArrow} />
               </div>
             </Link>
+            <ProductVideoPreview video={card.video} name={card.name} />
+            </div>
           ))}
         </div>
       </div>

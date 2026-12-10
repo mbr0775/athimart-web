@@ -6,6 +6,23 @@ import { PRODUCT_COLUMNS } from "@/lib/products/product-columns";
 import { mapProduct } from "@/lib/products/product-mapper";
 import { readVariant, variantSummary } from "@/lib/products/product-variants";
 import { findProductVariants, type VariantOption } from "@/lib/products/product-variant-service";
+import { readProductVideo } from "@/lib/products/product-video";
+import type { CartProductMedia } from "@/types/cart";
+
+export async function loadCartMedia(ids: string[]): Promise<Record<string, CartProductMedia>> {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 100) return {};
+  const validIds = [...new Set(ids.filter(id => typeof id === "string" && isShopId(id) && id !== OFFICIAL_SHOP_ID))];
+  if (!validIds.length) return {};
+  const { data, error } = await publicSupabase.from("products").select(PRODUCT_COLUMNS)
+    .eq("is_active", true).eq("country_code", "LK").in("id", validIds);
+  if (error || !data) throw new Error("Product media could not be refreshed.");
+  const media: Record<string, CartProductMedia> = Object.fromEntries(validIds.map(id => [id, { imageUrl: null, video: null }]));
+  for (const row of data) {
+    const product = mapProduct(row as Record<string, unknown>);
+    media[product.id] = { imageUrl: product.imageUrls[0] ?? null, video: readProductVideo(product.attributes) };
+  }
+  return media;
+}
 
 export async function loadCartVariants(ids: string[]): Promise<Record<string, VariantOption[]>> {
   if (!Array.isArray(ids) || !ids.length || ids.length > 100) return {};

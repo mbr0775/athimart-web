@@ -17,6 +17,10 @@ export function videoUrl(cloudName: string, publicId: string, version: number) {
   return `https://res.cloudinary.com/${cloudName}/video/upload/v${version}/${publicId}.mp4`;
 }
 
+export function videoPosterUrl(video: ProductVideo) {
+  return `https://res.cloudinary.com/${video.cloudName}/video/upload/so_0,c_limit,w_640,q_auto,f_jpg/v${video.version}/${video.publicId}.jpg`;
+}
+
 export function applyProductVideo<T extends { attributes: Record<string, unknown> }>(rows: T[], videoAttributes: Record<string, unknown>): T[] {
   return rows.map(row => {
     const attributes = { ...row.attributes };

@@ -191,6 +191,7 @@ test("checkout prefills each field, autosaves valid blur changes, and waits for 
     "motion/react": { useReducedMotion: () => false },
     "@/lib/fonts": { editorialFont: { variable: "editorial" } },
     "@/components/cart/cart-product-image": { __esModule: true, default: () => null },
+    "@/lib/hooks/use-cart-product-media": { useCartProductMedia: () => ({}) },
     "@/app/(store)/checkout/checkout.module.css": styles,
     "@/lib/hooks/use-delivery-profile-save": { useDeliveryProfileSave: () => ({ save: value => { saved.push(value); return Promise.resolve({ success: true, details: value }); }, waitForPendingSaves: () => pendingSave, status: "idle", message: "" }) },
     "@/app/(store)/checkout/actions": { createCheckoutOrder: async value => { orders.push(value); return { success: false, code: "UNAUTHENTICATED", message: "Sign in" }; } },

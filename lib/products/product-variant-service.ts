@@ -1,3 +1,4 @@
+import { readProductVideo } from "@/lib/products/product-video";
 import "server-only";
 
 import { publicSupabase } from "@/lib/supabase/public-client";
@@ -45,7 +46,7 @@ export async function findProductVariants(product: Product): Promise<VariantOpti
         companyName: item.companyName,
         category: item.category,
         subCategory: item.subCategory,
-        imageUrl: item.imageUrls[0] ?? null,
+        imageUrl: item.imageUrls[0] ?? null, video: readProductVideo(item.attributes),
         emoji: item.emoji,
         unitPrice: item.prices.LKR,
         stock: item.stock,

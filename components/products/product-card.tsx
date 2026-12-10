@@ -1,6 +1,8 @@
 // components/products/product-card.tsx
 
 import Image from "next/image";
+import ProductVideoPreview, { ProductVideoPoster } from "./product-video-preview";
+import { readProductVideo } from "@/lib/products/product-video";
 import Link from "@/components/navigation/navigation-link";
 import {
   ArrowUpRight,
@@ -45,6 +47,7 @@ export function ProductCard({
   priority = false,
   variant = "editorial",
 }: Readonly<ProductCardProps>) {
+  const video = readProductVideo(product.attributes);
   const currentPrice = product.prices.LKR;
   const originalPrice =
     product.originalPrices.LKR;
@@ -98,7 +101,7 @@ export function ProductCard({
                 sizes="(max-width: 767px) 45vw, (max-width: 1023px) 30vw, 22vw"
                 className={styles.image}
               />
-            ) : (
+            ) : video ? <ProductVideoPoster video={video} name={product.name} className={styles.image} /> : (
               <div className={styles.placeholder}>
                 <span aria-hidden="true">{product.emoji || "📦"}</span>
                 <span className="sr-only">No product image available</span>
@@ -137,12 +140,13 @@ export function ProductCard({
             </div>
           </div>
         </Link>
+        <ProductVideoPreview video={video} name={product.name} />
       </article>
     );
   }
 
   return (
-    <article className="group h-full min-w-0">
+    <article className="group relative h-full min-w-0">
       <Link
         data-product-presentation={abaya ? "abaya" : undefined}
         href={getProductPath(product)}
@@ -164,7 +168,7 @@ export function ProductCard({
               "
               className="object-contain p-3 transition-transform duration-500 ease-out group-hover:scale-[1.045] sm:p-4"
             />
-          ) : (
+          ) : video ? <ProductVideoPoster video={video} name={product.name} /> : (
             <div className="flex h-full items-center justify-center text-5xl">
               <span aria-hidden="true">
                 {product.emoji}
@@ -267,6 +271,7 @@ export function ProductCard({
           </div>
         </div>
       </Link>
+      <ProductVideoPreview video={video} name={product.name} />
     </article>
   );
 }

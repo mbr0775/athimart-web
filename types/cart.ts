@@ -1,4 +1,10 @@
 // types/cart.ts
+import type { ProductVideo } from "@/lib/products/product-video";
+
+export interface CartProductMedia {
+  imageUrl: string | null;
+  video: ProductVideo | null;
+}
 
 export type CartCurrencyCode =
   | "LKR"
@@ -22,6 +28,7 @@ export interface CartItem {
   subCategory: string;
 
   imageUrl: string | null;
+  video?: ProductVideo | null;
   emoji: string;
 
   unitPrice: number;

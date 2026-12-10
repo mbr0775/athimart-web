@@ -672,7 +672,7 @@ export default async function ProductPage({
                     companyName: product.companyName || "AthiMart",
                     category: product.category,
                     subCategory: product.subCategory,
-                    imageUrl: product.imageUrls[0] ?? null,
+                    imageUrl: product.imageUrls[0] ?? null, video: readProductVideo(product.attributes),
                     emoji: product.emoji || "📦",
                     unitPrice: currentPrice,
                     stock: product.stock,

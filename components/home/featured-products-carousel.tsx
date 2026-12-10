@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import ProductVideoPreview, { ProductVideoPoster } from "@/components/products/product-video-preview";
+import { readProductVideo } from "@/lib/products/product-video";
 import Link from "@/components/navigation/navigation-link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,6 +23,7 @@ function formatPrice(value: number): string {
 export function FeaturedProductsCarousel({
   products,
 }: Readonly<FeaturedProductsCarouselProps>) {
+  const [videoOpen, setVideoOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [manuallyPaused, setManuallyPaused] = useState(false);
@@ -28,16 +31,17 @@ export function FeaturedProductsCarousel({
   const activeProduct = products[currentIndex];
 
   useEffect(() => {
-    if (products.length < 2 || isPaused || manuallyPaused) return;
+    if (products.length < 2 || isPaused || manuallyPaused || videoOpen) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((index) => (index + 1) % products.length);
     }, 6000);
 
     return () => window.clearInterval(timer);
-  }, [products.length, isPaused, manuallyPaused]);
+  }, [products.length, isPaused, manuallyPaused, videoOpen]);
 
   if (!activeProduct) return null;
+  const video = readProductVideo(activeProduct.attributes);
 
   function moveSlide(direction: number) {
     setActiveIndex((index) =>
@@ -70,7 +74,7 @@ export function FeaturedProductsCarousel({
             onBlurCapture={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) setIsPaused(false);
             }}
-            className="overflow-hidden rounded-3xl border border-[#e6e2d8] bg-[var(--surface)]"
+            className="relative overflow-hidden rounded-3xl border border-[#e6e2d8] bg-[var(--surface)]"
           >
             <Link
               href={getProductPath(activeProduct)}
@@ -85,7 +89,7 @@ export function FeaturedProductsCarousel({
                     sizes="(max-width: 639px) 100vw, (max-width: 1023px) 45vw, 400px"
                     className="object-contain p-5 transition-transform duration-500 group-hover:scale-105 sm:p-7 motion-reduce:transition-none"
                   />
-                ) : (
+                ) : video ? <ProductVideoPoster video={video} name={activeProduct.name} /> : (
                   <div className="flex h-full items-center justify-center text-6xl">
                     {activeProduct.emoji || "🛍️"}
                   </div>
@@ -107,6 +111,7 @@ export function FeaturedProductsCarousel({
                 </span>
               </div>
             </Link>
+            <ProductVideoPreview key={activeProduct.id} video={video} name={activeProduct.name} alignStart onOpenChange={setVideoOpen} />
 
             {products.length > 1 && (
               <div className="flex items-center justify-between border-t border-[#efede7] px-5 py-3">

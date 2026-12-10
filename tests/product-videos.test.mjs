@@ -198,6 +198,125 @@ function elements(tree, match) {
   return [...(match(tree) ? [tree] : []), ...elements(tree.props?.children, match)];
 }
 
+const cartItem = { productId: owner, slug: "embroidery-abaya", name: "Embroidery Abaya", companyName: "Ayn Abaya",
+  category: "Fashion", subCategory: "Abayas", emoji: "", imageUrl: null, video: signed,
+  unitPrice: 11500, quantity: 1, stock: 3, currencyCode: "LKR" };
+
+test("cart persistence retains verified media and safely reads old or tampered cart entries", () => {
+  const cart = loader()("lib/cart/cart-storage.ts");
+  const previous = global.window;
+  let stored = "";
+  global.window = { localStorage: { getItem: () => stored, setItem: (_, value) => { stored = value; } } };
+  try {
+    cart.writeCart({ items: [cartItem] });
+    assert.deepEqual(cart.readCart().items[0].video, signed);
+    for (const value of [undefined, { ...signed, url: "https://attacker.example/video.mp4" }]) {
+      stored = JSON.stringify({ items: [{ ...cartItem, video: value }] });
+      const item = cart.readCart().items[0];
+      assert.equal(item.video, null);
+      assert.equal(item.unitPrice, 11500);
+      assert.equal(item.quantity, 1);
+    }
+  } finally { global.window = previous; }
+});
+
+test("cart media refresh uses current active product media and exact colour photos", async () => {
+  const calls = [];
+  let response = { data: [{ id: owner, name: "Abaya", category: "Fashion", sub_category: "Abayas",
+    image_urls: ["https://example.com/cream.jpg", "https://example.com/pink.jpg"],
+    attributes: { product_video: signed, variant_options: { colour: "Pink", size: "54" },
+      colour_image_map: { "https://example.com/cream.jpg": "Cream", "https://example.com/pink.jpg": "Pink" } } }], error: null };
+  const query = { select() { return query; }, eq(key, value) { calls.push([key, value]); return query; },
+    in(key, values) { calls.push([key, values]); return Promise.resolve(response); } };
+  const actions = loader({ "@/lib/supabase/public-client": { publicSupabase: { from: () => query } } })("app/(store)/cart/actions.ts");
+  const media = await actions.loadCartMedia([owner, otherOwner, owner, "invalid"]);
+  assert.deepEqual(media[owner], { imageUrl: "https://example.com/pink.jpg", video: signed });
+  assert.deepEqual(media[otherOwner], { imageUrl: null, video: null });
+  assert(calls.some(([key, value]) => key === "is_active" && value === true));
+  assert(calls.some(([key, value]) => key === "country_code" && value === "LK"));
+  assert.deepEqual(calls.at(-1), ["id", [owner, otherOwner]]);
+  response = { data: null, error: new Error("offline") };
+  await assert.rejects(actions.loadCartMedia([owner]), /could not be refreshed/);
+  assert.deepEqual(await actions.loadCartMedia(Array(101).fill(owner)), {});
+});
+
+test("colour and size cart options carry their own video, price and stock", () => {
+  const { clothingVariantOptions } = loader()("lib/products/clothing-variants.ts");
+  const product = { id: owner, slug: cartItem.slug, name: cartItem.name, companyName: cartItem.companyName,
+    category: "Fashion", subCategory: "Abayas", imageUrls: [], emoji: "", prices: { LKR: 11500 }, stock: 3,
+    attributes: { product_video: signed, variant_options: { size: "52", colour: "Cream" } } };
+  const other = { label: "54 / Pink", values: { size: "54", colour: "Pink" },
+    product: { ...cartItem, productId: otherOwner, video: null, unitPrice: 12000, stock: 0 } };
+  const options = clothingVariantOptions(product, [other]);
+  assert.deepEqual(options[0].product.video, signed);
+  assert.equal(options[0].product.unitPrice, 11500);
+  assert.equal(options[1].product.video, null);
+  assert.equal(options[1].product.stock, 0);
+  assert.equal(options[1].product.unitPrice, 12000);
+});
+
+const storefrontMocks = {
+  "@/components/navigation/navigation-link": { __esModule: true, default: "a" },
+  "next/image": { __esModule: true, default: ({ fill, priority, ...props }) => React.createElement("img", props) },
+  "@/lib/fonts": { editorialFont: { variable: "editorial" } },
+};
+const cardProduct = { id: owner, slug: cartItem.slug, name: cartItem.name, companyName: "Ayn Abaya", category: "Fashion", subCategory: "Abayas",
+  prices: { LKR: 11500 }, originalPrices: { LKR: 11500 }, stock: 3, imageUrls: [], attributes: { product_video: signed }, discountPercent: 0 };
+
+test("home and catalogue cards offer independent video controls without loading the video file", () => {
+  const load = loader(storefrontMocks);
+  const cases = [
+    [load("components/products/product-card.tsx").ProductCard, { product: cardProduct }],
+    [load("components/products/product-card.tsx").ProductCard, { product: cardProduct, variant: "default" }],
+    [load("components/home/latest-products-section.tsx").default, { products: [cardProduct] }],
+    [load("components/home/featured-products-carousel.tsx").FeaturedProductsCarousel, { products: [cardProduct] }],
+    [load("components/home/product-discovery-section.tsx").default, { products: [cardProduct] }],
+  ];
+  for (const [Component, props] of cases) {
+    const html = renderToStaticMarkup(React.createElement(Component, props));
+    assert.match(html, /Play video for Embroidery Abaya/);
+    assert.match(html, /so_0,c_limit,w_640,q_auto,f_jpg/);
+    assert.doesNotMatch(html, /<video|autoplay|\.mp4/);
+    assert.doesNotMatch(html, /<a\b[^>]*>(?:(?!<\/a>)[\s\S])*<button/);
+  }
+});
+
+test("cart and checkout previews honour refreshed removal and do not nest a player button in a link", () => {
+  const Image = loader(storefrontMocks)("components/cart/cart-product-image.tsx").default;
+  const props = { item: cartItem, href: "/product", className: "image", fallbackClassName: "fallback" };
+  const html = renderToStaticMarkup(React.createElement(Image, props));
+  assert.match(html, /Play video for Embroidery Abaya/);
+  assert.match(html, /data-compact="true"/);
+  assert.doesNotMatch(html, /<a\b[^>]*>(?:(?!<\/a>)[\s\S])*<button/);
+  const removed = renderToStaticMarkup(React.createElement(Image, { ...props, compact: true, media: { imageUrl: null, video: null } }));
+  assert.doesNotMatch(removed, /Play video|cloudinary/);
+  assert.match(removed, /Product image unavailable/);
+});
+
+test("preview opens only on click, handles playback failure and unmounts the player on close", () => {
+  const previous = global.document;
+  global.document = { body: {} };
+  try {
+    const harness = interactive("components/products/product-video-preview.tsx", { "react-dom": { createPortal: child => child } });
+    const props = { video: signed, name: "Abaya" };
+    const render = () => harness.render(harness.component.default, props);
+    let tree = render();
+    assert.equal(elements(tree, node => node.type === "video").length, 0);
+    elements(tree, node => node.type === "button")[0].props.onClick({ preventDefault() {}, stopPropagation() {} });
+    tree = render();
+    const player = elements(tree, node => node.type === "video")[0];
+    assert.equal(player.props.src, signed.url);
+    assert.equal(player.props.controls, true);
+    assert.equal(player.props.preload, "none");
+    assert.match(player.props.poster, /\.jpg$/);
+    player.props.onError();
+    tree = render();
+    assert.equal(elements(tree, node => node.props?.role === "status").length, 1);
+    elements(tree, node => node.props?.["aria-label"] === "Close product video")[0].props.onClick();
+    assert.equal(elements(render(), node => node.type === "dialog").length, 0);
+  } finally { global.document = previous; }
+});
+
 test("choosing video mounts a controlled player and returning to a photo unmounts it", () => {
   const harness = interactive("components/products/product-gallery.tsx", {
     "motion/react": { AnimatePresence: "div", m: { div: "div" }, useScroll: () => ({ scrollYProgress: { get: () => 0 } }),

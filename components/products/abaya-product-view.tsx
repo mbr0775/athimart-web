@@ -72,7 +72,7 @@ export default function AbayaProductView({ product, variants }: { product: Produ
               <div className={styles.actions}>
                 <AddToCartButton product={{ productId: product.id, slug: product.slug, name: product.name,
                   companyName: product.companyName, category: product.category, subCategory: product.subCategory,
-                  imageUrl: product.imageUrls[0] ?? null, emoji: product.emoji, unitPrice: product.prices.LKR,
+                  imageUrl: product.imageUrls[0] ?? null, video: readProductVideo(product.attributes), emoji: product.emoji, unitPrice: product.prices.LKR,
                   stock: product.stock, currencyCode: "LKR" }} />
                 <Link href="/cart" className={styles.bag} aria-label="View your shopping bag"><ShoppingBag size={21} aria-hidden="true" /></Link>
               </div>

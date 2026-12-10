@@ -6,6 +6,7 @@ import { useReducedMotion } from "motion/react";
 import { AlertCircle, ArrowLeft, ArrowRight, ArrowUpRight, Banknote, Check, CheckCircle2, ChevronRight, LoaderCircle, LockKeyhole, MapPin, PackageCheck, Phone, ShoppingBag, UserRound } from "lucide-react";
 
 import { createCheckoutOrder, type CheckoutOrderResult } from "@/app/(store)/checkout/actions";
+import { useCartProductMedia } from "@/lib/hooks/use-cart-product-media";
 import CartProductImage from "@/components/cart/cart-product-image";
 import { CART_STORAGE_KEY, clearStoredCart, getCartSubtotal, readCart } from "@/lib/cart/cart-storage";
 import { editorialFont } from "@/lib/fonts";
@@ -32,6 +33,7 @@ function formatLkr(amount: number): string {
 
 export default function CheckoutClient({ initialDeliveryDetails, isSignedIn, profileError }: { initialDeliveryDetails: DeliveryDetails; isSignedIn: boolean; profileError: string }) {
   const [cart, setCart] = useState<ShoppingCart>(createEmptyCart);
+  const media = useCartProductMedia(cart.items);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -227,7 +229,7 @@ export default function CheckoutClient({ initialDeliveryDetails, isSignedIn, pro
                 <h2 id="checkout-summary-heading">Your good finds<span>.</span></h2>
                 <p className={styles.summaryCaption}>{itemCount} {itemCount === 1 ? "item" : "items"}, chosen by you.</p>
                 <ul className={styles.orderItems}>
-                  {cart.items.map((item) => <li key={item.productId} className={styles.orderItem}><div className={styles.imageWrap}><CartProductImage item={item} className={styles.summaryImage} fallbackClassName={styles.imageFallback} compact /><span aria-label={`${item.quantity} selected`}>{item.quantity}</span></div><div className={styles.itemCopy}><h3>{item.name}</h3><div className={styles.itemMeta}><span>{item.quantity} × {formatLkr(item.unitPrice)}</span><strong>{formatLkr(item.unitPrice * item.quantity)}</strong></div></div></li>)}
+                  {cart.items.map((item) => <li key={item.productId} className={styles.orderItem}><div className={styles.imageWrap}><CartProductImage item={item} media={media[item.productId]} className={styles.summaryImage} fallbackClassName={styles.imageFallback} compact /><span aria-label={`${item.quantity} selected`}>{item.quantity}</span></div><div className={styles.itemCopy}><h3>{item.name}</h3><div className={styles.itemMeta}><span>{item.quantity} × {formatLkr(item.unitPrice)}</span><strong>{formatLkr(item.unitPrice * item.quantity)}</strong></div></div></li>)}
                 </ul>
                 <dl className={styles.breakdown}><div><dt>Items</dt><dd>{itemCount}</dd></div><div><dt>Subtotal</dt><dd>{formatLkr(browserSubtotal)}</dd></div><div><dt>Delivery</dt><dd>Calculated on order</dd></div></dl>
                 <div className={styles.total}><span>Subtotal before delivery</span><strong>{formatLkr(browserSubtotal)}</strong><p>Final prices and delivery fees are confirmed when you place your order.</p></div>

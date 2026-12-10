@@ -30,6 +30,7 @@ The website supports one optional video per saved product/variant. Admin and sel
 - Upload tickets expire after 10 minutes for application verification. A new reference must first be saved within 24 hours of upload; existing saved references remain editable after that. Cloudinary's own upload signatures follow its separate validity policy.
 - Uploads show progress and can be retried/cancelled. Product saving is blocked while a selected video remains unuploaded. A failed replacement preserves the previous video. Removal/replacement takes effect after saving.
 - Customers get a Video button beside the image thumbnails. No video file is requested until that view is selected; playback requires pressing the player control. Images, zoom and cart remain available.
+- Homepage product sections and catalogue cards also offer a Video button. Cart and checkout retain the selected product's video and refresh media from the active catalogue, including for older carts. A video opens in a dismissible player after a click; it never starts while browsing the page. Listings without a photo use a fixed-size Cloudinary first-frame image. Cart media refreshes do not change prices, quantities or checkout validation.
 - Video metadata is excluded from customer specifications and custom attributes editors. This feature adds website playback; the Flutter app can continue using its existing product data, but a native video player is not added by this change.
 
 ## Storage cleanup

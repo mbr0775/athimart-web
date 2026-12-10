@@ -1,3 +1,4 @@
+import { readProductVideo } from "@/lib/products/product-video";
 import type { Product } from "@/types/product";
 import type { VariantOption } from "./product-variant-service";
 import { readVariant, variantSummary, type VariantValues } from "./product-variants";
@@ -15,7 +16,7 @@ export function clothingVariantOptions(product: Product, variants: VariantOption
     label: variantSummary(current), values: current,
     product: {
       productId: product.id, slug: product.slug, name: product.name, companyName: product.companyName,
-      category: product.category, subCategory: product.subCategory, imageUrl: product.imageUrls[0] ?? null,
+      category: product.category, subCategory: product.subCategory, imageUrl: product.imageUrls[0] ?? null, video: readProductVideo(product.attributes),
       emoji: product.emoji, unitPrice: product.prices.LKR, stock: product.stock, currencyCode: "LKR",
     },
   });

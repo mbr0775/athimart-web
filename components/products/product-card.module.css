@@ -1,4 +1,4 @@
-.card { min-width: 0; height: 100%; color: #454530; }
+.card { position: relative; min-width: 0; height: 100%; color: #454530; }
 .productLink { display: flex; height: 100%; flex-direction: column; border-radius: 22px; transition: transform 300ms ease; }
 .imageStage { position: relative; isolation: isolate; aspect-ratio: 1 / 1.12; overflow: hidden; border: 1px solid #dedfd480; border-radius: 22px; background: #eceee4; }
 .card:nth-child(4n + 2) .imageStage { background: #eee8df; }

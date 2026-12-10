@@ -9,6 +9,7 @@ import { CART_STORAGE_KEY, clearStoredCart, getCartSubtotal, readCart, writeCart
 import { loadCartVariants } from "./actions";
 import { switchCartVariant } from "@/lib/cart/switch-cart-variant";
 import type { VariantOption } from "@/lib/products/product-variant-service";
+import { useCartProductMedia } from "@/lib/hooks/use-cart-product-media";
 import CartProductImage from "@/components/cart/cart-product-image";
 import { editorialFont } from "@/lib/fonts";
 import { getProductPath } from "@/lib/products/product-url";
@@ -27,6 +28,7 @@ function formatCurrency(amount: number, currencyCode: string): string {
 
 export default function CartPage() {
   const [cart, setCart] = useState<ShoppingCart>(createEmptyCart);
+  const media = useCartProductMedia(cart.items);
   const [isLoaded, setIsLoaded] = useState(false);
   const [undoCart, setUndoCart] = useState<ShoppingCart | null>(null);
   const [notice, setNotice] = useState("");
@@ -181,7 +183,7 @@ export default function CartPage() {
                     exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
                     transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
                   >
-                    <Link href={getProductPath(item)} className={styles.imageLink} aria-label={`View ${item.name}`}><CartProductImage item={item} className={styles.productImage} fallbackClassName={styles.imageFallback} /></Link>
+                    <div className={styles.imageLink}><CartProductImage item={item} media={media[item.productId]} href={getProductPath(item)} className={styles.productImage} fallbackClassName={styles.imageFallback} /></div>
                     <div className={styles.itemDetails}>
                       <div className={styles.itemTop}>
                         <div className={styles.productCopy}>

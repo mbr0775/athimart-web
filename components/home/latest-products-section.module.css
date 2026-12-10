@@ -28,7 +28,7 @@
   scrollbar-width: none;
 }
 .track::-webkit-scrollbar { display: none; }
-.card { min-width: 0; scroll-snap-align: start; }
+.card { position: relative; min-width: 0; scroll-snap-align: start; }
 .productLink { display: flex; height: 100%; flex-direction: column; border-radius: 22px; transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1); }
 .imageStage { position: relative; isolation: isolate; aspect-ratio: 1 / 1.12; overflow: hidden; border: 1px solid #dedfd44d; border-radius: 22px; background: #eceee4; }
 .imageStage[data-tone="1"] { background: #eee8df; }

@@ -71,3 +71,6 @@
   .productGrid[data-count="1"] .primaryCard, .productGrid[data-count="2"] .primaryCard { grid-column: auto; }
   .productGrid[data-count="2"] .productImage { min-height: 180px; }
 }
+
+.cardShell { position: relative; min-width: 0; }
+.cardShell > .productCard { height: 100%; }

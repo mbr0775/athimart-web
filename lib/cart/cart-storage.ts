@@ -1,4 +1,5 @@
 // lib/cart/cart-storage.ts
+import { readProductVideo } from "@/lib/products/product-video";
 
 import type {
   CartCurrencyCode,
@@ -100,6 +101,8 @@ function normalizeCartItem(
     emoji:
       item.emoji.trim() ||
       "📦",
+
+    video: readProductVideo({ product_video: item.video }),
 
     unitPrice:
       item.unitPrice,

@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import ProductVideoPreview, { ProductVideoPoster } from "@/components/products/product-video-preview";
+import { readProductVideo } from "@/lib/products/product-video";
 import Link from "@/components/navigation/navigation-link";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -130,6 +132,7 @@ export default function LatestProductsSection({
           }}
         >
           {products.map((product, index) => {
+            const video = readProductVideo(product.attributes);
             const price = product.prices.LKR;
             const originalPrice = product.originalPrices.LKR;
             const hasDiscount = price > 0 && originalPrice > price
@@ -152,7 +155,7 @@ export default function LatestProductsSection({
                         sizes="(max-width: 639px) 85vw, (max-width: 1023px) 47vw, (max-width: 1904px) 21vw, 400px"
                         className={styles.image}
                       />
-                    ) : (
+                    ) : video ? <ProductVideoPoster video={video} name={product.name} className={styles.image} /> : (
                       <div className={styles.placeholder}>
                         <span aria-hidden="true">{product.emoji || "🛍️"}</span>
                         <span className="sr-only">No product image available</span>
@@ -189,6 +192,7 @@ export default function LatestProductsSection({
                     </div>
                   </div>
                 </Link>
+                <ProductVideoPreview video={video} name={product.name} />
               </article>
             );
           })}
