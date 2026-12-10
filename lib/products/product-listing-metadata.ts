@@ -60,7 +60,7 @@ export function generateListingMetadata(source: ListingMetadataSource) {
 export function customListingAttributes(source: ListingMetadataSource, saved: Record<string, unknown>) {
   const generated = generateListingMetadata(source).attributes;
   return Object.fromEntries(Object.entries(withoutVariantFields(saved)).filter(([key, value]) =>
-    !Object.hasOwn(generated, key) || generated[key] !== value));
+    key !== "product_video" && (!Object.hasOwn(generated, key) || generated[key] !== value)));
 }
 
 export function mergeListingAttributes(source: ListingMetadataSource, custom: Record<string, unknown>) {

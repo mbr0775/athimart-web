@@ -23,6 +23,7 @@ import ProductCategoryFields
 from "./product-form/product-category-fields";
 
 
+import ProductVideoUploader from "@/components/products/product-video-uploader";
 import ProductListingDetails from "@/components/products/product-listing-details";
 import ProductVariantFields from "@/components/products/product-variant-fields";
 import { readVariant } from "@/lib/products/product-variants";
@@ -365,6 +366,8 @@ errors={state.fieldErrors}
 
 
 <ProductListingDetails product={product} errors={state.fieldErrors} />
+
+<ProductVideoUploader initialAttributes={product.attributes} error={state.fieldErrors.productVideo} />
 
 <ProductGallery
 

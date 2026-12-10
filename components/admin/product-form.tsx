@@ -20,6 +20,7 @@ import ProductCategoryFields
 from "./product-form/product-category-fields";
 
 
+import ProductVideoUploader from "@/components/products/product-video-uploader";
 import ProductListingDetails from "@/components/products/product-listing-details";
 import ProductVariantFields from "@/components/products/product-variant-fields";
 import ProductDescription
@@ -373,6 +374,8 @@ errors={state.fieldErrors}
 
 
 <ProductListingDetails errors={state.fieldErrors} />
+
+<ProductVideoUploader error={state.fieldErrors.productVideo} />
 
 <ProductGallery
 

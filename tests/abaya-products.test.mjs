@@ -6,6 +6,7 @@ import vm from "node:vm";
 import { createRequire } from "node:module";
 import ts from "typescript";
 import React from "react";
+import { createHmac } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const require = createRequire(import.meta.url);
@@ -90,7 +91,7 @@ function actionHarness(role, editing, savedAttributes = {}) {
   const overrides = {
     "next/cache": { revalidatePath() {} },
     "next/navigation": { redirect(url) { throw new Error(`REDIRECT:${url}`); } },
-    "@/lib/auth/admin": { getCurrentAdmin: async () => ({}) },
+    "@/lib/auth/admin": { getCurrentAdmin: async () => ({ user: { id: sellerId }, role: "admin" }) },
     "@/lib/auth/seller": { getCurrentSeller: async () => ({ user: { id: sellerId }, profile: { publicName: "Example Abaya Shop" } }) },
     "@/lib/supabase/server": { createClient: async () => client },
     "@/lib/shops/listing-assignment": { getListingAssignment: async () => ({ sellerName: "Example Abaya Shop", listing: { vendor_id: sellerId, is_official_listing: false } }) },
@@ -335,6 +336,41 @@ for (const role of ["admin", "seller"]) {
       const result = await run(form);
       assert.ok(result.fieldErrors.variants);
       assert.equal(writes.length, 0);
+    });
+  }
+}
+
+
+for (const role of ["admin", "seller"]) {
+  for (const editing of [false, true]) {
+    test(`${role} ${editing ? "edit" : "create"} persists a verified video across new variants and rejects tampering before writes`, async () => {
+      const settings = { CLOUDINARY_CLOUD_NAME: "test-cloud", CLOUDINARY_API_KEY: "test-key", CLOUDINARY_API_SECRET: "test-secret", CLOUDINARY_VIDEO_UPLOAD_PRESET: "signed-videos" };
+      const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
+      Object.assign(process.env, settings);
+      try {
+        const publicId = `athimart/product-videos/${sellerId}/${productId}`;
+        const version = Math.floor(Date.now() / 1000);
+        const metadata = { publicId, ownerId: sellerId, cloudName: "test-cloud", version,
+          url: `https://res.cloudinary.com/test-cloud/video/upload/v${version}/${publicId}.mp4`, bytes: 500, duration: 5 };
+        const video = { ...metadata, proof: createHmac("sha256", "test-secret").update(JSON.stringify(metadata)).digest("hex") };
+        const db = actionHarness(role, editing);
+        const form = submission(); form.set("productVideo", JSON.stringify(video));
+        await assert.rejects(db.run(form), /REDIRECT:/);
+        assert.equal(db.writes.length, 4);
+        assert(db.writes.every(row => row.attributes.product_video.url === video.url));
+        assert.equal(new Set(db.writes.map(row => row.attributes.variant_options.size)).size, 4);
+        const rejected = actionHarness(role, editing);
+        form.set("productVideo", JSON.stringify({ ...video, bytes: 999 }));
+        const result = await rejected.run(form);
+        assert.ok(result.fieldErrors.productVideo);
+        assert.equal(rejected.writes.length, 0);
+        const removed = actionHarness(role, editing, { product_video: video, "Custom detail": "Keep me" });
+        form.set("productVideo", "");
+        await assert.rejects(removed.run(form), /REDIRECT:/);
+        assert(removed.writes.every(row => row.attributes.product_video === undefined));
+      } finally {
+        for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+      }
     });
   }
 }

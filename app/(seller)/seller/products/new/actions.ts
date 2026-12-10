@@ -1,5 +1,8 @@
 "use server";
 
+import { mergeProductVideo } from "@/lib/storage/product-video-server";
+import { applyProductVideo } from "@/lib/products/product-video";
+
 import { applyColourImages, parseColourImages, validateColourImages } from "@/lib/products/product-colour-images";
 
 import { mergeFashionDetails } from "@/lib/products/fashion-details";
@@ -468,7 +471,7 @@ export async function createProduct(
 
   const metadataSource = { name, category, subCategory, description, brand };
   const metadata = generateListingMetadata(metadataSource);
-  const rows = applyColourImages(buildVariantRows({
+  let rows = applyColourImages(buildVariantRows({
       slug,
       name,
 
@@ -545,6 +548,9 @@ export async function createProduct(
       seo_title: seoTitle || (row.name === name ? metadata.title : generateListingMetadata({ ...metadataSource, name: row.name }).title) || null,
       seo_description: seoDescription || metadata.description || null,
     })), colourImages);
+  const videoResult = mergeProductVideo(formData, {}, user.id);
+  if (videoResult.error) return { message: "Check your product video.", fieldErrors: { productVideo: videoResult.error } };
+  rows = applyProductVideo(rows, videoResult.attributes);
   const { error: insertError } = await supabase.from("products").insert(rows);
 
   if (insertError) {

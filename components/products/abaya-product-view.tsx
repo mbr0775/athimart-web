@@ -1,3 +1,4 @@
+import { readProductVideo } from "@/lib/products/product-video";
 import Link from "@/components/navigation/navigation-link";
 import { ArrowLeft, ArrowUpRight, ChevronRight, Globe2, Ruler, ShoppingBag, Store, Truck } from "lucide-react";
 import AddToCartButton from "@/components/cart/add-to-cart-button";
@@ -36,7 +37,7 @@ export default function AbayaProductView({ product, variants }: { product: Produ
           </ol>
         </nav>
         <div className={styles.main}>
-          <ProductGallery key={product.id} images={product.imageUrls} productName={title}
+          <ProductGallery key={product.id} images={product.imageUrls} video={readProductVideo(product.attributes)} productName={title}
             companyName={product.brand || product.companyName || "AthiMart"} fallbackEmoji={product.emoji}
             discountPercent={onOffer ? product.discountPercent : 0} presentation="fashion" />
           <section className={styles.details} aria-labelledby="product-title">

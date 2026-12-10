@@ -2,6 +2,9 @@
 
 "use server";
 
+import { mergeProductVideo } from "@/lib/storage/product-video-server";
+import { applyProductVideo } from "@/lib/products/product-video";
+
 import { applyColourImages, parseColourImages, validateColourImages } from "@/lib/products/product-colour-images";
 import { loadColourImageGroup, syncColourImageGroup, type ColourImageSibling } from "@/lib/products/colour-image-group-service";
 import { readVariant } from "@/lib/products/product-variants";
@@ -653,6 +656,9 @@ export async function updateProduct(
       seo_title: seoTitle || (row.name === name ? metadata.title : generateListingMetadata({ ...metadataSource, name: row.name }).title) || null,
       seo_description: seoDescription || metadata.description || null,
     }));
+  const videoResult = mergeProductVideo(formData, {}, user.id, currentProduct.attributes ?? {});
+  if (videoResult.error) return { message: "Check your product video.", fieldErrors: { productVideo: videoResult.error } };
+  rows = applyProductVideo(rows, videoResult.attributes);
   const country = currentProduct.country_code ?? "LK";
   const vendorId = user.id;
   const official = false;

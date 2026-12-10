@@ -4,6 +4,25 @@
   min-width: 0;
   color: #454530;
 }
+.videoStage {
+  display: grid;
+  min-height: clamp(340px, 43vw, 700px);
+  align-content: center;
+  gap: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border, #dde2d2);
+  border-radius: 24px;
+  background: #11140f;
+  color: #fff9ed;
+  padding: 20px;
+}
+.videoStage video { width: 100%; max-height: min(70svh, 650px); }
+.videoHeading { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.videoFallback { display: grid; gap: 20px; padding: 30px 0; line-height: 1.7; }
+.videoFallback button { min-height: 44px; border: 1px solid currentColor; border-radius: 8px; padding: 8px 16px; }
+.videoThumbnail { display: grid; place-content: center; gap: 4px; min-width: 60px; color: inherit; }
+.videoThumbnail > span { position: static; font-size: 10px; background: transparent; }
+.videoThumbnail:focus-visible, .videoFallback button:focus-visible { outline: 2px solid #87936e; outline-offset: 4px; }
 .sticky {
   position: sticky;
   top: 148px;

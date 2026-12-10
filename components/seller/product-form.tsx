@@ -23,6 +23,7 @@ import { createProduct } from "@/app/(seller)/seller/products/new/actions";
 import { ProductImageUploader } from "@/components/admin/product-image-uploader";
 import type { AdminProductFormState } from "@/types/admin-product-form";
 import { parseVariantRows } from "@/lib/products/product-variants";
+import ProductVideoUploader from "@/components/products/product-video-uploader";
 import ProductListingDetails from "@/components/products/product-listing-details";
 import ProductVariantFields from "@/components/products/product-variant-fields";
 import { ProductCategoryFields, type CategoryOption } from "./product-category-fields";
@@ -956,6 +957,7 @@ export function ProductForm({
               />
             </div>
           </section>
+          <ProductVideoUploader error={state.fieldErrors.productVideo} />
           {/* Actions */}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <button

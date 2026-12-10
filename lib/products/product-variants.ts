@@ -60,6 +60,7 @@ export function withoutVariantFields(attributes: Record<string, unknown>) {
 export function productSpecifications(attributes: Record<string, unknown>) {
   const { values } = readVariant(attributes);
   const specs = withoutVariantFields(attributes);
+  delete specs.product_video;
   const normalize = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^color$/, "colour");
   for (const { key, label } of productVariantFields) {
     const value = values[key];

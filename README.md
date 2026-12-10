@@ -8,6 +8,10 @@ Apply `supabase/migrations/20261210090000_shared_product_option_values.sql` to t
 
 Before this migration is applied, suggestions fall back to the first 1,000 products visible to the signed-in user under existing database policies. That fallback does not retain options after those products are removed. Standard country and colour suggestions remain usable if the saved-options request fails.
 
+## Product videos
+
+Admin and approved seller product forms support optional Cloudinary-hosted videos. Supabase stores only video references in the existing product attributes. See [product video setup](docs/product-videos.md) for the four private settings, signed preset, testing and storage cleanup. Until configured, products can still be saved without video.
+
 ## Getting Started
 
 First, run the development server:

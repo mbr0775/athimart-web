@@ -19,6 +19,7 @@ import { ProductImageUploader } from "@/components/admin/product-image-uploader"
 import type { SellerEditableProduct } from "@/lib/products/seller-product-edit-service";
 import type { AdminProductFormState } from "@/types/admin-product-form";
 import { readVariant } from "@/lib/products/product-variants";
+import ProductVideoUploader from "@/components/products/product-video-uploader";
 import ProductListingDetails from "@/components/products/product-listing-details";
 import ProductVariantFields from "@/components/products/product-variant-fields";
 import { ProductCategoryFields, type CategoryOption } from "./product-category-fields";
@@ -422,6 +423,7 @@ export function EditProductForm({
               </p>
             </div>
           </section>
+          <ProductVideoUploader initialAttributes={product.attributes} error={state.fieldErrors.productVideo} />
           {/* Actions */}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <button

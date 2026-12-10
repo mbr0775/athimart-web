@@ -1,3 +1,4 @@
+import { readProductVideo } from "@/lib/products/product-video";
 // app/(store)/category/[categorySlug]/[subcategorySlug]/[productSlug]/page.tsx
 
 import type { Metadata } from "next";
@@ -620,7 +621,7 @@ export default async function ProductPage({
           <div className={styles.main}>
             <ProductGallery
               key={product.id}
-              images={product.imageUrls}
+              images={product.imageUrls} video={readProductVideo(product.attributes)}
               productName={product.name}
               companyName={brandName || "AthiMart"}
               fallbackEmoji={product.emoji}

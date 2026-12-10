@@ -1,5 +1,8 @@
 "use server";
 
+import { mergeProductVideo } from "@/lib/storage/product-video-server";
+import { applyProductVideo } from "@/lib/products/product-video";
+
 import { applyColourImages, parseColourImages, validateColourImages } from "@/lib/products/product-colour-images";
 
 import { mergeFashionDetails } from "@/lib/products/fashion-details";
@@ -169,7 +172,7 @@ export async function createProduct(
   _previousState: AdminProductFormState,
   formData: FormData
 ): Promise<AdminProductFormState> {
-  await getCurrentAdmin();
+  const { user } = await getCurrentAdmin();
 
   const name = getText(
     formData,
@@ -444,7 +447,7 @@ export async function createProduct(
   const skuError = await checkCustomProductSku(supabase, sku);
   if (skuError) return { message: "Check the inventory SKU.", fieldErrors: { sku: skuError } };
 
-  const rows = applyColourImages(buildVariantRows({
+  let rows = applyColourImages(buildVariantRows({
         slug,
         name,
         ...assignment.listing,
@@ -489,6 +492,9 @@ export async function createProduct(
         updated_at:
           new Date().toISOString(),
       }, variants), colourImages);
+  const videoResult = mergeProductVideo(formData, {}, user.id);
+  if (videoResult.error) return { message: "Check your product video.", fieldErrors: { productVideo: videoResult.error } };
+  rows = applyProductVideo(rows, videoResult.attributes);
   const { error: insertError } = await supabase.from("products").insert(rows);
 
   if (insertError) {
