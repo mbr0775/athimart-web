@@ -274,7 +274,7 @@ test("the shared product-entry UI adds one colour with selected Abaya sizes at a
   const text = node => node === null || node === undefined ? "" : typeof node !== "object" ? String(node)
     : Array.isArray(node) ? node.map(text).join("") : text(node.props?.children);
   const button = (tree, label) => nodes(tree).find(node => node.type === "button" && text(node).trim() === label);
-  const field = (tree, key) => nodes(tree).find(node => node.type === "input" && node.props.id === `variant-entry-value-${key}`);
+  const field = (tree, key) => nodes(tree).find(node => node.props?.id === `variant-entry-value-${key}`);
   let tree = render();
   tree.props.ref.current = { closest: () => ({
     querySelector: () => ({ value: "TEST-SKU" }), elements: { namedItem: key => ({ value: key === "category" ? "Fashion" : "Abayas" }) },
@@ -286,13 +286,13 @@ test("the shared product-entry UI adds one colour with selected Abaya sizes at a
   button(tree, "Product with variants").props.onClick();
   tree = render();
   assert(field(tree, "colour")); assert(field(tree, "size"));
-  field(tree, "colour").props.onChange({ target: { value: "Maroon" } });
+  field(tree, "colour").props.onValueChange("Maroon");
   tree = render();
   button(tree, "+ 52").props.onClick();
   tree = render(); button(tree, "+ 54").props.onClick();
   tree = render(); button(tree, "Add sizes for this colour").props.onClick();
   tree = render();
-  field(tree, "colour").props.onChange({ target: { value: "Green" } });
+  field(tree, "colour").props.onValueChange("Green");
   tree = render(); button(tree, "+ 54").props.onClick();
   tree = render(); button(tree, "Add sizes for this colour").props.onClick();
   tree = render();

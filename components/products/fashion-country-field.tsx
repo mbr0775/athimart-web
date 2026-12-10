@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { fashionImportCountry, IMPORT_COUNTRY_FIELD, IMPORT_COUNTRY_LABEL, IMPORT_COUNTRY_MAX_LENGTH } from "@/lib/products/fashion-details";
+import ProductOptionSelect from "./product-option-select";
 
 export default function FashionCountryField({ attributes = {}, errors = {}, onChange }: {
   attributes?: Record<string, unknown>;
@@ -15,13 +16,12 @@ export default function FashionCountryField({ attributes = {}, errors = {}, onCh
       <label htmlFor={id} className="text-sm font-medium">
         {IMPORT_COUNTRY_LABEL} <span className="font-normal text-[var(--text-muted)]">(optional)</span>
       </label>
-      <input id={id} name={IMPORT_COUNTRY_FIELD} type="text" maxLength={IMPORT_COUNTRY_MAX_LENGTH}
-        defaultValue={fashionImportCountry(attributes)} placeholder="e.g. United Arab Emirates"
-        aria-invalid={Boolean(error)} aria-describedby={`${id}-help${error ? ` ${id}-error` : ""}`}
-        onChange={() => onChange?.(IMPORT_COUNTRY_FIELD)}
-        className="mt-2 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] focus:border-[var(--brand)]" />
+      <ProductOptionSelect id={id} name={IMPORT_COUNTRY_FIELD} kind="import_country" maxLength={IMPORT_COUNTRY_MAX_LENGTH}
+        defaultValue={fashionImportCountry(attributes)} placeholder="Search and select an import country"
+        invalid={Boolean(error)} describedBy={`${id}-help${error ? ` ${id}-error` : ""}`}
+        onValueChange={() => onChange?.(IMPORT_COUNTRY_FIELD)} />
       <p id={`${id}-help`} className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-        Available for every Fashion product. Enter the country the item was imported from, such as United Arab Emirates for Dubai imports.
+        Search by country name, for example United Arab Emirates for Dubai imports. Leave blank if unspecified.
       </p>
       {error && <p id={`${id}-error`} role="alert" className="mt-2 text-xs text-[var(--sale)]">{error}</p>}
     </div>

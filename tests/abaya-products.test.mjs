@@ -21,6 +21,7 @@ function loadModule(relativePath, overrides = {}) {
     const localRequire = name => {
       if (Object.hasOwn(overrides, name)) return overrides[name];
       if (name === "server-only") return {};
+      if (name.endsWith(".module.css")) return { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) };
       if (name.startsWith("@/") || name.startsWith(".")) {
         const base = name.startsWith("@/") ? path.resolve(name.slice(2)) : path.resolve(path.dirname(file), name);
         return load(base + (fs.existsSync(base + ".ts") ? ".ts" : ".tsx"));

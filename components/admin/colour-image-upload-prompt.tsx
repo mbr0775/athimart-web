@@ -32,7 +32,10 @@ export default function ColourImageUploadPrompt({ files, colours, uploading, onU
           <span className="my-2 block break-all">{file.name}</span>
           <span className="block font-medium">Colour for photo {index + 1}</span>
           <select aria-label={`Colour for ${file.name}`} value={choices[index] ?? "__choose__"}
-            onChange={event => setChoices(current => ({ ...current, [index]: event.target.value }))}
+            onChange={event => {
+              const colour = event.target.value;
+              setChoices(current => ({ ...current, [index]: colour }));
+            }}
             className="mt-2 min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[var(--text)]">
             <option value="__choose__" disabled>Choose a colour</option>
             <option value="">All colours / general photo</option>

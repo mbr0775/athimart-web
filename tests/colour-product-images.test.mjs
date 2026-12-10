@@ -120,17 +120,20 @@ test("denied or interrupted sibling updates report partial completion instead of
   }
 });
 
-function hookHarness(overrides) {
-  const states = [], refs = [], effects = []; let stateIndex = 0, refIndex = 0, effectIndex = 0;
+function hookHarness(overrides, { deferUpdates = false } = {}) {
+  const states = [], refs = [], effects = [], pendingUpdates = []; let stateIndex = 0, refIndex = 0, effectIndex = 0;
   const react = { ...React,
     useId: () => "colour-photo",
     useState(initial) { const index = stateIndex++; if (!(index in states)) states[index] = typeof initial === "function" ? initial() : initial;
-      return [states[index], value => { states[index] = typeof value === "function" ? value(states[index]) : value; }]; },
+      return [states[index], value => {
+        const apply = () => { states[index] = typeof value === "function" ? value(states[index]) : value; };
+        if (deferUpdates) pendingUpdates.push(apply); else apply();
+      }]; },
     useRef(initial) { return refs[refIndex++] ??= { current: initial }; },
     useEffect(effect, dependencies) { const index = effectIndex++; const old = effects[index]; if (!old || dependencies.some((value, i) => !Object.is(value, old.dependencies[i]))) effects[index] = { effect, dependencies, pending: true, cleanup: old?.cleanup }; },
   };
   const load = loader({ ...overrides, react });
-  return { load, render(Component, props) { stateIndex = 0; refIndex = 0; effectIndex = 0; return Component(props); },
+  return { load, render(Component, props) { while (pendingUpdates.length) pendingUpdates.shift()(); stateIndex = 0; refIndex = 0; effectIndex = 0; return Component(props); },
     effects() { for (const effect of effects) if (effect.pending) { effect.cleanup?.(); effect.cleanup = effect.effect(); effect.pending = false; } } };
 }
 const nodes = root => !root || typeof root !== "object" ? [] : Array.isArray(root) ? root.flatMap(nodes) : [root, ...nodes(root.props?.children)];
@@ -192,4 +195,41 @@ test("the upload prompt requires a colour choice for every selected file", () =>
   assert.equal(uploadButton(tree).props.disabled, false);
   uploadButton(tree).props.onClick();
   assert.deepEqual(uploaded, ["Dusty Mauve", "Dusty Rose"]);
+});
+
+test("photo colour choices survive deferred updates after a controlled select restores its DOM value", () => {
+  const h = hookHarness({}, { deferUpdates: true });
+  const Prompt = h.load("components/admin/colour-image-upload-prompt.tsx").default;
+  let assignments;
+  const props = { files: [new File(["photo"], "ivory.jpg", { type: "image/jpeg" })],
+    colours: ["Ivory"], uploading: false, onUpload: value => { assignments = value; }, onCancel() {} };
+  let tree = h.render(Prompt, props);
+  const target = { value: "Ivory" };
+  nodes(tree).find(node => node.type === "select").props.onChange({ target });
+  // React can restore a controlled select before it runs a queued updater.
+  target.value = "__choose__";
+  tree = h.render(Prompt, props);
+  assert.equal(nodes(tree).find(node => node.type === "select").props.value, "Ivory");
+  const upload = nodes(tree).find(node => node.type === "button" && node.props.children === "Upload assigned photos");
+  assert.equal(upload.props.disabled, false);
+  upload.props.onClick();
+  assert.deepEqual(assignments, ["Ivory"]);
+});
+
+test("changing an uploaded photo's colour captures its value before a deferred update", async () => {
+  const h = hookHarness({ "next/image": { __esModule: true, default: "mock-image" } }, { deferUpdates: true });
+  const Uploader = h.load("components/admin/product-image-uploader.tsx").ProductImageUploader;
+  const props = { initialUrls: [general], initialAttributes: { variant_options: { colour: "Ivory" } } };
+  let tree = h.render(Uploader, props);
+  tree.props.ref.current = { closest: () => ({
+    elements: { namedItem: name => ({ value: name === "category" ? "Fashion" : name === "subCategory" ? "Abayas" : "[]" }) },
+    addEventListener() {}, removeEventListener() {},
+  }) };
+  h.effects(); await Promise.resolve(); tree = h.render(Uploader, props);
+  const target = { value: "Ivory" };
+  nodes(tree).find(node => node.type === "select").props.onChange({ target });
+  target.value = "";
+  tree = h.render(Uploader, props);
+  assert.equal(nodes(tree).find(node => node.type === "select").props.value, "Ivory");
+  assert.equal(JSON.parse(nodes(tree).find(node => node.props?.name === "colourImages").props.value)[general], "Ivory");
 });

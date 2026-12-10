@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Shared product-entry options
+
+Admin and seller forms use searchable selectors for Import country, Imported from, and variant Colour. Sellers can select a suggestion, clear an optional field, or enter a custom value. A new colour is shared after the product is successfully saved; adding a draft variant alone does not save it globally.
+
+Apply `supabase/migrations/20261210090000_shared_product_option_values.sql` to the application's Supabase database to enable the persistent shared catalogue. It backfills existing colours and import origins, records future product saves transactionally, deduplicates values regardless of casing and repeated spaces, and keeps options after their original products are deleted. Only approved, unblocked sellers and admins can read the catalogue; clients cannot write to it directly.
+
+Before this migration is applied, suggestions fall back to the first 1,000 products visible to the signed-in user under existing database policies. That fallback does not retain options after those products are removed. Standard country and colour suggestions remain usable if the saved-options request fails.
+
 ## Getting Started
 
 First, run the development server:

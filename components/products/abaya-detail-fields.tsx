@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { abayaDetailFields } from "@/lib/products/abaya-details";
+import ProductOptionSelect from "./product-option-select";
 
 const control = "mt-2 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] focus:border-[var(--brand)]";
 
@@ -19,24 +20,29 @@ export default function AbayaDetailFields({ attributes = {}, errors = {}, onChan
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {abayaDetailFields.map(({ name, label, placeholder }) => (
-          <label key={name} data-product-field={name} className="min-w-0 text-sm font-medium">
-            {label}
+          <div key={name} data-product-field={name} className="min-w-0 text-sm font-medium">
+            <label htmlFor={`${id}-${name}`}>{label}</label>
             {name === "abayaHijab" ? (
-              <select name={name} defaultValue={typeof attributes[label] === "string" ? attributes[label] : ""}
+              <select id={`${id}-${name}`} name={name} defaultValue={typeof attributes[label] === "string" ? attributes[label] : ""}
                 className={control} aria-invalid={Boolean(errors[name])}
                 aria-describedby={errors[name] ? `${id}-${name}-error` : undefined} onChange={() => onChange?.(name)}>
                 <option value="">Not specified</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
               </select>
+            ) : name === "abayaImportOrigin" ? (
+              <ProductOptionSelect id={`${id}-${name}`} name={name} kind="import_origin" maxLength={240}
+                placeholder="Search a country or import location" defaultValue={typeof attributes[label] === "string" ? attributes[label] : ""}
+                invalid={Boolean(errors[name])} describedBy={errors[name] ? `${id}-${name}-error` : undefined}
+                onValueChange={() => onChange?.(name)} />
             ) : (
-              <input name={name} type="text" maxLength={240} placeholder={placeholder}
+              <input id={`${id}-${name}`} name={name} type="text" maxLength={240} placeholder={placeholder}
                 defaultValue={typeof attributes[label] === "string" ? attributes[label] : ""}
                 className={control} aria-invalid={Boolean(errors[name])}
                 aria-describedby={errors[name] ? `${id}-${name}-error` : undefined} onChange={() => onChange?.(name)} />
             )}
             {errors[name] && <span id={`${id}-${name}-error`} role="alert" className="mt-1 block text-xs text-[var(--sale)]">{errors[name]}</span>}
-          </label>
+          </div>
         ))}
       </div>
     </fieldset>

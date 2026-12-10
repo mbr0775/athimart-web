@@ -6,6 +6,7 @@ import { abayaSizes, isAbayaProduct } from "@/lib/products/abaya-details";
 import { isClothingProduct } from "@/lib/products/clothing-variants";
 import { buildVariantEntry } from "@/lib/products/variant-entry";
 import { Check, Plus, Trash2 } from "lucide-react";
+import ProductOptionSelect from "./product-option-select";
 import {
   MAX_PRODUCT_VARIANTS, productVariantFields, variantKey, variantSummary,
   type VariantKey, type VariantRow, type VariantValues,
@@ -214,10 +215,16 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
                   setDraftError("");
                 }}>Remove <span className="sr-only">{label}</span></button>
               </div>
-              <input id={`${id}-value-${key}`} type="text" value={selection[key] ?? ""}
-                maxLength={editing === null && !(isClothing && key === "colour") ? 4900 : 48}
+              {key === "colour" ? <>
+                <ProductOptionSelect id={`${id}-value-${key}`} kind="colour" value={selection.colour ?? ""}
+                  extraOptions={[...rows.flatMap(row => row.values.colour ? [row.values.colour] : []), ...(values.colour ? [values.colour] : [])]}
+                  maxLength={48} placeholder="Search saved colours or enter a new colour"
+                  onValueChange={colour => { setSelection(current => ({ ...current, colour })); setDraftError(""); }} />
+                <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">Choose a saved colour or enter a new one. New colours become available to all sellers after you save this product.</p>
+              </> : <input id={`${id}-value-${key}`} type="text" value={selection[key] ?? ""}
+                maxLength={editing === null ? 4900 : 48}
                 list={!onlyPackSize && examples.length ? `${id}-${key}` : undefined}
-                placeholder={key === "packSize" ? "e.g. 100 g, 250 g" : key === "colour" && isClothing ? "e.g. Maroon (one colour at a time)" : key === "size" && isAbaya ? "e.g. 52, 54, 56, 58" : examples[0] ?? "Enter a value"} className={control}
+                placeholder={key === "packSize" ? "e.g. 100 g, 250 g" : key === "size" && isAbaya ? "e.g. 52, 54, 56, 58" : examples[0] ?? "Enter a value"} className={control}
                 onChange={(event) => {
                   setSelection((current) => ({ ...current, [key]: event.target.value }));
                   setDraftError("");
@@ -227,8 +234,8 @@ export default function ProductVariantFields({ values = {}, initialPricing, erro
                     event.preventDefault();
                     addVariant();
                   }
-                }} />
-              {!onlyPackSize && examples.length > 0 && (
+                }} />}
+              {key !== "colour" && !onlyPackSize && examples.length > 0 && (
                 <datalist id={`${id}-${key}`}>{examples.map((example) => <option value={example} key={example} />)}</datalist>
               )}
             </div>

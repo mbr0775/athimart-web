@@ -777,7 +777,10 @@ export function ProductImageUploader({
                   {isClothing && <label className="mt-3 block text-sm font-medium">
                     Colour for image {imageIndex + 1}
                     <select value={imageColours[imageUrl] ?? ""} disabled={uploading}
-                      onChange={event => setImageColours(current => ({ ...current, [imageUrl]: event.target.value }))}
+                      onChange={event => {
+                        const colour = event.target.value;
+                        setImageColours(current => ({ ...current, [imageUrl]: colour }));
+                      }}
                       className="mt-2 min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[var(--text)]">
                       <option value="">All colours / general photo</option>
                       {imageColours[imageUrl] && !colours.includes(imageColours[imageUrl]) && <option value={imageColours[imageUrl]}>{imageColours[imageUrl]} (check variant colour)</option>}

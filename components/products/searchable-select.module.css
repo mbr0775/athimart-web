@@ -1,0 +1,21 @@
+.root { position: relative; min-width: 0; margin-top: 8px; font-weight: 400; }
+.control { display: flex; min-height: 44px; align-items: center; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
+.control:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.control[data-invalid="true"] { border-color: var(--sale); }
+.search { flex-shrink: 0; margin-left: 12px; color: var(--text-muted); }
+.control input { width: 100%; min-width: 0; min-height: 44px; border: 0; outline: 0; background: transparent; padding: 10px; font-size: 14px; line-height: 1.5; }
+.control input::placeholder { color: var(--text-muted); }
+.iconButton { display: grid; flex-shrink: 0; width: 44px; min-height: 44px; place-items: center; border-radius: 10px; color: var(--text-muted); cursor: pointer; }
+.iconButton:hover { background: var(--linen-light); color: var(--text); }
+.iconButton:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
+.dropdown { position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; left: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 12px 28px #252a1f1a; }
+.options { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 5px; }
+.options li { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 7px; font-size: 14px; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.options li > svg { flex-shrink: 0; }
+.options li:hover, .options li[data-active="true"], .options li[aria-selected="true"] { background: var(--linen-light); }
+.hint, .message { margin: 0; padding: 10px 12px; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+.hint { border-top: 1px solid var(--border); }
+.customOption { display: block; width: 100%; min-height: 44px; padding: 10px 12px; color: var(--text); font-size: 14px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.customOption:hover { background: var(--linen-light); }
+.customOption:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
+@media (max-width: 767px) { .control input { font-size: 16px; } }
