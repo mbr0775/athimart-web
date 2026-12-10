@@ -233,3 +233,33 @@ test("changing an uploaded photo's colour captures its value before a deferred u
   assert.equal(nodes(tree).find(node => node.type === "select").props.value, "Ivory");
   assert.equal(JSON.parse(nodes(tree).find(node => node.props?.name === "colourImages").props.value)[general], "Ivory");
 });
+
+test("photo input events do not rebuild variant colours before the select change is committed", async () => {
+  const h = hookHarness({ "next/image": { __esModule: true, default: "mock-image" } });
+  const Uploader = h.load("components/admin/product-image-uploader.tsx").ProductImageUploader;
+  const listeners = new Map();
+  let reads = 0;
+  let variantRows = [{ values: { colour: "Ivory", size: "52" } }];
+  const props = {};
+  let tree = h.render(Uploader, props);
+  tree.props.ref.current = { closest: () => ({
+    elements: { namedItem(name) { reads++; return { value: name === "category" ? "Fashion" : name === "subCategory" ? "Abayas" : JSON.stringify(variantRows) }; } },
+    addEventListener(type, listener) { listeners.set(type, listener); }, removeEventListener() {},
+  }) };
+  h.effects(); await Promise.resolve(); tree = h.render(Uploader, props);
+  const file = new File(["photo"], "ivory.jpg", { type: "image/jpeg" });
+  nodes(tree).find(node => node.props?.type === "file").props.onChange({ target: { files: [file] } });
+  tree = h.render(Uploader, props);
+  const getColours = value => nodes(value).find(node => node.props?.onUpload).props.colours;
+  const previousColours = getColours(tree);
+  reads = 0;
+  for (const type of ["input", "change"]) listeners.get(type)({ type, target: { name: "", value: "Ivory" } });
+  await Promise.resolve(); tree = h.render(Uploader, props);
+  assert.equal(reads, 0, "a photo selection must not trigger variant synchronization");
+  assert.equal(getColours(tree), previousColours, "photo choices must not force a new colour list");
+  variantRows = [...variantRows, { values: { colour: "Navy", size: "54" } }];
+  listeners.get("productvariantschange")({ type: "productvariantschange" });
+  await Promise.resolve(); tree = h.render(Uploader, props);
+  assert.deepEqual(getColours(tree), ["Ivory", "Navy"]);
+  assert(reads > 0, "actual variant edits still update photo colour choices");
+});

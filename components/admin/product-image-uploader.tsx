@@ -159,9 +159,20 @@ export function ProductImageUploader({
       try { const value = JSON.parse(read("variantRows") || "[]"); if (Array.isArray(value)) rows = value; }
       catch { /* Ignore an unfinished variant entry while editing the form. */ }
       const available = [...savedColours, ...rows.flatMap(row => typeof row.values?.colour === "string" ? [row.values.colour.trim()] : [])];
-      setColours([...new Map(available.filter(Boolean).map(colour => [normalizeColour(colour), colour])).values()]);
+      const nextColours = [...new Map(available.filter(Boolean).map(colour => [normalizeColour(colour), colour])).values()];
+      setColours(current => current.length === nextColours.length && current.every((colour, index) => colour === nextColours[index])
+        ? current : nextColours);
     };
-    const afterChange = () => queueMicrotask(sync);
+    const afterChange = (event?: Event) => {
+      // A native select emits input before React handles change. Rebuilding its
+      // options on that input can restore the previous controlled value before
+      // the chosen photo colour reaches its own onChange handler.
+      if (event && event.type !== "productvariantschange") {
+        const name = (event.target as HTMLInputElement | HTMLSelectElement | null)?.name;
+        if (name !== "category" && name !== "subCategory" && name !== "variantRows") return;
+      }
+      queueMicrotask(sync);
+    };
     afterChange();
     form.addEventListener("change", afterChange);
     form.addEventListener("input", afterChange);
