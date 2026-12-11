@@ -41,10 +41,96 @@ function linkHarness(feedback = true) {
     react: { ...React, useRef: () => anchor, useId: () => "fixture-link" },
     "next/link": { __esModule: true, default: "next-link" },
     "next/navigation": { useRouter: () => ({ push: (...args) => calls.push(["push", ...args]), replace: (...args) => calls.push(["replace", ...args]) }) },
-    "./navigation-feedback": { useNavigationFeedback: () => feedback ? { startNavigation: action => transitions.push(action), pending: feedback.pending ?? false, activeControl: feedback.activeControl ?? null } : null },
+    "./navigation-feedback": { useNavigationFeedback: () => feedback ? { startNavigation: (action, controlId, options) => transitions.push(() => action(options?.scroll)), pending: feedback.pending ?? false, activeControl: feedback.activeControl ?? null } : null },
   });
   return { Link: load("components/navigation/navigation-link.tsx").default, anchor, calls, transitions };
 }
+
+function scrollHarness(t) {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const scrolls = [], routeScrollOptions = [];
+  const resetRef = { current: false };
+  let pending = false, activeControl = null, layoutEffect, effectDependencies;
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {
+    location: new URL("https://www.athimart.com/"),
+    scrollTo: options => scrolls.push(options),
+  } });
+  t.after(() => {
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else delete globalThis.window;
+  });
+  const load = createLoader({
+    react: {
+      ...React,
+      useRef: () => resetRef,
+      useState: () => [activeControl, value => { activeControl = value; }],
+      useTransition: () => [pending, action => { pending = true; action(); }],
+      useCallback: action => action,
+      useMemo: action => action(),
+      useLayoutEffect: (action, dependencies) => {
+        layoutEffect = !effectDependencies || dependencies.some((value, index) => value !== effectDependencies[index]) ? action : null;
+        effectDependencies = dependencies;
+      },
+    },
+    "next/navigation": {},
+  });
+  const { NavigationFeedbackProvider } = load("components/navigation/navigation-feedback.tsx");
+  function render() {
+    const element = NavigationFeedbackProvider({ children: null });
+    layoutEffect?.();
+    return element.props.value;
+  }
+  return {
+    scrolls, routeScrollOptions, render,
+    navigate(options) { render().startNavigation(scroll => routeScrollOptions.push(scroll), "clicked-link", options); },
+    complete() { pending = false; render(); },
+  };
+}
+
+test("page navigation opens at the top before loading paints and stays there after completion", t => {
+  const h = scrollHarness(t);
+  h.render();
+  assert.equal(h.scrolls.length, 0, "Initial render and history restoration must not reset scroll");
+  h.navigate({ href: "/shop" });
+  assert.deepEqual(h.routeScrollOptions, [false], "Do not let Next target a loading element or footer");
+  assert.equal(h.scrolls.length, 0, "Allow the router to start navigation before changing scroll");
+  h.render();
+  h.complete();
+  assert.deepEqual(h.scrolls, [
+    { top: 0, left: 0, behavior: "instant" },
+    { top: 0, left: 0, behavior: "instant" },
+  ]);
+  h.render();
+  assert.equal(h.scrolls.length, 2, "Later renders must not pull the visitor back to the top");
+});
+
+test("section links, query changes, external URLs and explicit scroll preservation keep their scroll behavior", t => {
+  const h = scrollHarness(t);
+  for (const options of [
+    { href: "/#categories" },
+    { href: "/shop#results" },
+    { href: "/?sort=newest" },
+    { href: "/" },
+    { href: "/shop", scroll: false },
+    { href: "https://another.example/shop" },
+  ]) {
+    h.navigate(options);
+    h.render();
+    h.complete();
+    assert.equal(h.routeScrollOptions.at(-1), options.scroll);
+  }
+  assert.deepEqual(h.scrolls, []);
+});
+
+test("a newer navigation with scroll disabled cancels a pending page scroll reset", t => {
+  const h = scrollHarness(t);
+  h.navigate({ href: "/shop" });
+  h.render();
+  h.navigate({ href: "/shops", scroll: false });
+  h.render();
+  h.complete();
+  assert.equal(h.scrolls.length, 1, "Do not reset again after a newer navigation takes over");
+});
 
 test("a menu link starts a root transition that survives the clicked link unmounting", () => {
   const h = linkHarness();

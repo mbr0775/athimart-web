@@ -182,15 +182,21 @@ test("the customer gallery offers video without fetching or autoplaying it on pa
 });
 
 function interactive(file, overrides = {}) {
-  const state = [], refs = [];
-  let index = 0, refIndex = 0;
-  const react = { ...React, useEffect() {}, useMemo: fn => fn(), useId: () => "video-test",
+  const state = [], refs = [], effects = [];
+  let index = 0, refIndex = 0, effectIndex = 0;
+  const react = { ...React,
+    useEffect(effect, dependencies = []) {
+      const i = effectIndex++, old = effects[i];
+      if (!old || dependencies.some((value, position) => value !== old.dependencies[position])) effects[i] = { effect, dependencies, pending: true };
+    }, useCallback: fn => fn, useMemo: fn => fn(), useId: () => "video-test",
     useRef(initial) { const i = refIndex++; return refs[i] ??= { current: initial }; },
     useState(initial) { const i = index++; if (!(i in state)) state[i] = typeof initial === "function" ? initial() : initial;
       return [state[i], value => { state[i] = typeof value === "function" ? value(state[i]) : value; }]; },
   };
   const component = loader({ ...overrides, react })(file);
-  return { render(Component, props) { index = 0; refIndex = 0; return Component(props); }, component };
+  return { render(Component, props) { index = 0; refIndex = 0; effectIndex = 0; return Component(props); }, component,
+    runEffects() { for (const effect of effects) if (effect.pending) { effect.pending = false; effect.effect(); } },
+  };
 }
 function elements(tree, match) {
   if (!tree || typeof tree !== "object") return [];
@@ -349,5 +355,91 @@ test("removing a saved video changes only the dedicated form reference", () => {
   tree = render();
   assert.equal(elements(tree, node => node.props?.name === "productVideo")[0].props.value, "");
   assert.equal(elements(tree, node => node.props?.name === "productVideoPending")[0].props.value, "false");
+});
+
+test("Save Draft uploads and verifies a selected video, then submits its receipt with the original button", async () => {
+  const previous = { fetch: global.fetch, document: global.document, window: global.window, xhr: global.XMLHttpRequest };
+  const listeners = new Map(), calls = [];
+  const submitter = { name: "intent", value: "draft" };
+  let h, tree, submitted;
+  const props = {};
+  const render = () => tree = h.render(h.component.default, props);
+  const form = { isConnected: true, elements: { namedItem: name => ({ value: name === "category" ? "Fashion" : "Abayas" }) },
+    addEventListener: (name, handler) => listeners.set(name, handler), removeEventListener() {},
+    requestSubmit(button) {
+      render();
+      submitted = { button, video: JSON.parse(elements(tree, node => node.props?.name === "productVideo")[0].props.value),
+        pending: elements(tree, node => node.props?.name === "productVideoPending")[0].props.value };
+    },
+  };
+  global.window = { addEventListener() {}, removeEventListener() {} };
+  global.document = { createElement: () => ({ duration: 9, preload: "", removeAttribute() {}, load() {},
+    set src(value) { queueMicrotask(() => this.onloadedmetadata?.()); },
+  }) };
+  global.fetch = async (url, options) => {
+    if (!options?.method) return Response.json({ configured: true });
+    const body = JSON.parse(options.body); calls.push(body.action);
+    return Response.json(body.action === "sign" ? server.videoUploadTicket(owner, config) : { video: signed });
+  };
+  global.XMLHttpRequest = class {
+    upload = {}; status = 200;
+    open() {} send(body) { calls.push(body.get("file").name); queueMicrotask(() => this.onload()); } abort() { this.onabort?.(); }
+  };
+  try {
+    h = interactive("components/products/product-video-uploader.tsx", { "react-dom": { useFormStatus: () => ({ pending: false }), flushSync: fn => fn() } });
+    render(); tree.props.ref.current = { closest: () => form };
+    h.runEffects(); await new Promise(resolve => setImmediate(resolve)); render();
+    const selection = elements(tree, node => node.props?.type === "file")[0];
+    selection.props.onChange({ target: { files: [new File(["mp4 fixture"], "abaya.mp4", { type: "video/mp4" })] } });
+    render();
+    let prevented = false;
+    const first = listeners.get("submit")({ submitter, preventDefault() { prevented = true; } });
+    // A second Save click during upload must not start another upload or save.
+    await listeners.get("submit")({ submitter, preventDefault() {} });
+    await first;
+    assert(prevented);
+    assert.deepEqual(calls, ["sign", "abaya.mp4", "verify"]);
+    assert.deepEqual(submitted, { button: submitter, video: signed, pending: "false" });
+    assert.match(renderToStaticMarkup(tree), /1080 × 1440 px/);
+    assert.match(renderToStaticMarkup(tree), /data-video-card-preview="abaya"/);
+    calls.length = 0; submitted = null;
+    elements(tree, node => node.props?.type === "file")[0].props.onChange({ target: { files: [new File(["replacement"], "replacement.mp4", { type: "video/mp4" })] } });
+    render();
+    const manual = elements(tree, node => node.type === "button" && node.props.children === "Upload video")[0].props.onClick();
+    const saveWhileUploading = listeners.get("submit")({ submitter, preventDefault() {} });
+    await Promise.all([manual, saveWhileUploading]);
+    assert.deepEqual(calls, ["sign", "replacement.mp4", "verify"]);
+    assert.deepEqual(submitted, { button: submitter, video: signed, pending: "false" });
+  } finally { global.fetch = previous.fetch; global.document = previous.document; global.window = previous.window; global.XMLHttpRequest = previous.xhr; }
+});
+
+test("invalid video selection keeps the draft unsent and shows the actual upload error", async () => {
+  const previous = { fetch: global.fetch, window: global.window };
+  const listeners = new Map();
+  let submitted = false;
+  global.window = { addEventListener() {}, removeEventListener() {} };
+  global.fetch = async () => Response.json({ configured: true });
+  try {
+    const h = interactive("components/products/product-video-uploader.tsx", { "react-dom": { useFormStatus: () => ({ pending: false }), flushSync: fn => fn() } });
+    const render = () => h.render(h.component.default, {});
+    let tree = render();
+    tree.props.ref.current = { closest: () => ({ isConnected: true,
+      elements: { namedItem: () => ({ value: "" }) },
+      addEventListener: (name, handler) => listeners.set(name, handler), removeEventListener() {},
+      requestSubmit() { submitted = true; },
+    }) };
+    h.runEffects(); await new Promise(resolve => setImmediate(resolve)); tree = render();
+    elements(tree, node => node.props?.type === "file")[0].props.onChange({ target: { files: [new File(["bad"], "unsupported.mov", { type: "video/quicktime" })] } });
+    tree = render();
+    await listeners.get("submit")({ submitter: null, preventDefault() {} });
+    tree = render();
+    assert.equal(submitted, false);
+    const html = renderToStaticMarkup(tree);
+    assert.match(html, /Select an MP4 video no larger than 10 MB/);
+    assert.doesNotMatch(html, /Upload or clear your selected video before saving/);
+    assert.equal(elements(tree, node => node.props?.name === "productVideoPending")[0].props.value, "true");
+    elements(tree, node => node.type === "button" && node.props.children === "Clear selected video")[0].props.onClick();
+    assert.equal(elements(render(), node => node.props?.name === "productVideoPending")[0].props.value, "false");
+  } finally { global.fetch = previous.fetch; global.window = previous.window; }
 });
 

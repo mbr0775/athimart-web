@@ -2,6 +2,13 @@ export const PRODUCT_VIDEO_KEY = "product_video";
 export const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_SECONDS = 30;
 
+export const VIDEO_CARD_FRAMES = {
+  abaya: { label: "Abaya card (3:4)", ratio: "3 / 4", dimensions: "1080 × 1440 px" },
+  standard: { label: "Product card (4:5)", ratio: "4 / 5", dimensions: "1080 × 1350 px" },
+  editorial: { label: "Editorial card (1:1.12)", ratio: "1 / 1.12", dimensions: "1000 × 1120 px" },
+} as const;
+export type VideoCardFrame = keyof typeof VIDEO_CARD_FRAMES;
+
 export interface ProductVideo {
   publicId: string;
   ownerId: string;

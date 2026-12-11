@@ -359,6 +359,15 @@ for (const role of ["admin", "seller"]) {
         assert.equal(db.writes.length, 4);
         assert(db.writes.every(row => row.attributes.product_video.url === video.url));
         assert.equal(new Set(db.writes.map(row => row.attributes.variant_options.size)).size, 4);
+        const draft = actionHarness(role, editing);
+        const draftForm = submission();
+        draftForm.delete("isActive");
+        draftForm.set("productVideo", JSON.stringify(video));
+        draftForm.set("productVideoPending", "false");
+        if (role === "admin") draftForm.set("imageUrls", "");
+        await assert.rejects(draft.run(draftForm), /REDIRECT:/);
+        assert(draft.writes.every(row => row.is_active === false && row.attributes.product_video.url === video.url));
+        if (role === "admin") assert(draft.writes.every(row => row.image_urls.length === 0));
         const rejected = actionHarness(role, editing);
         form.set("productVideo", JSON.stringify({ ...video, bytes: 999 }));
         const result = await rejected.run(form);

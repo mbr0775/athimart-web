@@ -27,9 +27,9 @@ export default function NavigationLink({ children, ref, onNavigate, ...props }: 
     // same resolved destination as the actual anchor.
     const url = new URL(anchor.current.href);
     const destination = `${url.pathname}${url.search}${url.hash}`;
-    feedback.startNavigation(() => {
-      if (props.replace) router.replace(destination, { scroll: props.scroll });
-      else router.push(destination, { scroll: props.scroll });
-    }, controlId);
+    feedback.startNavigation(scroll => {
+      if (props.replace) router.replace(destination, { scroll });
+      else router.push(destination, { scroll });
+    }, controlId, { href: destination, scroll: props.scroll });
   }}>{children}</NextLink>;
 }
