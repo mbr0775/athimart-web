@@ -12,12 +12,13 @@ import styles from "./profile-identity-form.module.css";
 
 export default function ProfileIdentityForm({ name, avatarUrl, googleUrl, variant = "account", saveAction = saveProfileIdentity, children }: {
   name: string; avatarUrl: string | null; googleUrl: string | null;
-  variant?: "account" | "seller" | "admin-seller";
+  variant?: "account" | "seller" | "admin-seller" | "admin";
   saveAction?: (form: FormData) => Promise<ProfileSaveResult>;
   children?: ReactNode;
 }) {
-  const isSeller = variant !== "account";
+  const isSeller = variant === "seller" || variant === "admin-seller";
   const isAdmin = variant === "admin-seller";
+  const isAdminProfile = variant === "admin";
   const [pending, startTransition] = useTransition();
   const [sourcePhoto, setSourcePhoto] = useState<File | null>(null);
   const [cropSettings, setCropSettings] = useState<PhotoCropSettings | undefined>();
@@ -46,9 +47,11 @@ export default function ProfileIdentityForm({ name, avatarUrl, googleUrl, varian
 
   return (
     <section className={styles.panel} aria-labelledby="profile-identity-heading">
-      <p className={styles.eyebrow}>{isSeller ? "Shop by seller" : "Make yourself at home"}</p>
-      <h2 id="profile-identity-heading">{isAdmin ? "Seller profile" : isSeller ? "Your seller profile" : "Your profile"}</h2>
-      <p className={styles.description}>{isAdmin
+      <p className={styles.eyebrow}>{isAdminProfile ? "Your administrator identity" : isSeller ? "Shop by seller" : "Make yourself at home"}</p>
+      <h2 id="profile-identity-heading">{isAdminProfile ? "Photo and display name" : isAdmin ? "Seller profile" : isSeller ? "Your seller profile" : "Your profile"}</h2>
+      <p className={styles.description}>{isAdminProfile
+        ? "Upload a profile photo, adjust its crop, then save your profile. Your photo will appear in the admin header, sidebar and your AthiMart account."
+        : isAdmin
         ? "The shop name and photo appear publicly on the seller card and shop page. Contact and address details are saved to the seller’s account profile."
         : isSeller
         ? "Add a profile photo or shop logo so customers can recognise your shop. Your shop name and uploaded photo appear publicly in Shop by seller and on your shop page. This also updates your account profile."

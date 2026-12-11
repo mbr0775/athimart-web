@@ -23,6 +23,11 @@ const supabaseHostname =
 
 
 
+const profileImageTracing = [
+  "./node_modules/@img/sharp-linux-x64/**/*",
+  "./node_modules/@img/sharp-libvips-linux-x64/**/*",
+];
+
 const nextConfig: NextConfig = {
 
   async redirects() {
@@ -35,10 +40,8 @@ const nextConfig: NextConfig = {
   },
 
   outputFileTracingIncludes: {
-    "/account": [
-      "./node_modules/@img/sharp-linux-x64/**/*",
-      "./node_modules/@img/sharp-libvips-linux-x64/**/*",
-    ],
+    "/account": profileImageTracing,
+    "/admin/profile": profileImageTracing,
   },
 
 

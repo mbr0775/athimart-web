@@ -9,7 +9,7 @@ export default function AdminAvatar({ name }: { name: string }) {
   const identity = useProfileIdentity();
   const displayName = identity?.name || name;
   return (
-    <Link href="/account" className={styles.avatar} title={displayName} aria-label={`Open account for ${displayName}`}>
+    <Link href="/admin/profile" className={styles.avatar} title="Edit your admin profile" aria-label={`Edit admin profile for ${displayName}`}>
       <ProfileAvatar name={displayName} avatarUrl={identity?.avatarUrl ?? null} size={40} />
     </Link>
   );

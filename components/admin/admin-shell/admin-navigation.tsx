@@ -24,6 +24,7 @@ export const adminNavigationItems = [
     icon: "truck",
   },
   { label: "Shipments", href: "/admin/delivery-shipments", icon: "route" },
+  { label: "Your profile", href: "/admin/profile", icon: "user" },
 ];
 const icons: Record<string, LucideIcon> = {
   overview: LayoutDashboard,
