@@ -1,3 +1,6 @@
+"use client";
+
+import { useProductVariantSelection } from "@/lib/hooks/use-product-variant-selection";
 import { readProductVideo } from "@/lib/products/product-video";
 import Link from "@/components/navigation/navigation-link";
 import { ArrowLeft, ArrowUpRight, ChevronRight, Globe2, Ruler, ShoppingBag, Store, Truck } from "lucide-react";
@@ -15,7 +18,8 @@ import { fashionImportCountry, IMPORT_COUNTRY_LABEL } from "@/lib/products/fashi
 
 const money = (value: number) => `Rs ${new Intl.NumberFormat("en-LK", { maximumFractionDigits: 2 }).format(value)}`;
 
-export default function AbayaProductView({ product, variants }: { product: Product; variants: VariantOption[] }) {
+export default function AbayaProductView({ product: initialProduct, variants: initialVariants }: { product: Product; variants: VariantOption[] }) {
+  const { product, variants, video, mediaKey, selectVariant } = useProductVariantSelection(initialProduct, initialVariants);
   const title = abayaTitle(product);
   const collection = abayaAttribute(product.attributes, "Collection");
   const origin = abayaOrigin(product.attributes);
@@ -37,7 +41,7 @@ export default function AbayaProductView({ product, variants }: { product: Produ
           </ol>
         </nav>
         <div className={styles.main}>
-          <ProductGallery key={product.id} images={product.imageUrls} video={readProductVideo(product.attributes)} productName={title}
+          <ProductGallery key={mediaKey} images={product.imageUrls} video={video} productName={title}
             companyName={product.brand || product.companyName || "AthiMart"} fallbackEmoji={product.emoji}
             discountPercent={onOffer ? product.discountPercent : 0} presentation="fashion" />
           <section className={styles.details} aria-labelledby="product-title">
@@ -63,14 +67,14 @@ export default function AbayaProductView({ product, variants }: { product: Produ
                 </div>
                 {onOffer && <span className={styles.offer}>Save {money(product.originalPrices.LKR - product.prices.LKR)}</span>}
               </div>
-              <ClothingVariantPicker product={product} variants={variants} fitHref="#abaya-size-and-fit" />
+              <ClothingVariantPicker product={product} variants={variants} fitHref="#abaya-size-and-fit" onSelect={selectVariant} />
               <p className={styles.stock} data-unavailable={product.stock <= 0}>
                 <span aria-hidden="true" />{product.stock > 0
                   ? `${product.stock} in stock${selected.size ? ` in size ${selected.size}` : ""}${selected.colour ? ` · ${selected.colour}` : ""}`
                   : `${selected.size ? `Size ${selected.size}${selected.colour ? ` in ${selected.colour}` : ""} is` : "This Abaya is"} currently out of stock`}
               </p>
               <div className={styles.actions}>
-                <AddToCartButton product={{ productId: product.id, slug: product.slug, name: product.name,
+                <AddToCartButton key={product.id} product={{ productId: product.id, slug: product.slug, name: product.name,
                   companyName: product.companyName, category: product.category, subCategory: product.subCategory,
                   imageUrl: product.imageUrls[0] ?? null, video: readProductVideo(product.attributes), emoji: product.emoji, unitPrice: product.prices.LKR,
                   stock: product.stock, currencyCode: "LKR" }} />

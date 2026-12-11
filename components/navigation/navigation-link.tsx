@@ -27,6 +27,14 @@ export default function NavigationLink({ children, ref, onNavigate, ...props }: 
     // same resolved destination as the actual anchor.
     const url = new URL(anchor.current.href);
     const destination = `${url.pathname}${url.search}${url.hash}`;
+    // Re-selecting the current tab (for example Home after visiting Categories)
+    // only needs to return to the top, without another route request or loader.
+    if (!feedback.pending && typeof window !== "undefined" && props.scroll !== false && !url.hash
+      && url.pathname === window.location.pathname && url.search === window.location.search) {
+      window.history.replaceState(null, "", destination);
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      return;
+    }
     feedback.startNavigation(scroll => {
       if (props.replace) router.replace(destination, { scroll });
       else router.push(destination, { scroll });

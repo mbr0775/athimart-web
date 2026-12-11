@@ -13,9 +13,10 @@ export interface VariantOption {
   label: string;
   values: VariantValues;
   product: Omit<CartItem, "quantity">;
+  details?: Product;
 }
 
-export async function findProductVariants(product: Product): Promise<VariantOption[]> {
+export async function findProductVariants(product: Product, includeDetails = true): Promise<VariantOption[]> {
   const { group, values } = readVariant(product.attributes);
   const shopId = product.shopId;
   if (!group || !variantSummary(values) || !shopId || !isShopId(shopId) || product.countryCode !== "LK") return [];
@@ -39,6 +40,7 @@ export async function findProductVariants(product: Product): Promise<VariantOpti
     return [{
       label,
       values: variant.values,
+      ...(includeDetails ? { details: item } : {}),
       product: {
         productId: item.id,
         slug: item.slug,

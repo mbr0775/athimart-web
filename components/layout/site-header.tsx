@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "@/components/navigation/navigation-link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowUpRight, CircleUserRound, Menu, Search, ShoppingBag, X } from "lucide-react";
 
 import { CART_STORAGE_KEY, getCartItemCount, readCart } from "@/lib/cart/cart-storage";
@@ -113,7 +113,7 @@ export function SiteHeader() {
         </div>
         <AnimatePresence>
           {isMenuOpen && (
-            <motion.div
+            <m.div
               id="site-header-menu"
               className={styles.dropdown}
               initial={reduceMotion ? false : { opacity: 0, y: -8 }}
@@ -141,7 +141,7 @@ export function SiteHeader() {
                   </Link>
                 ))}
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </nav>

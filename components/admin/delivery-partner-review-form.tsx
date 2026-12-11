@@ -222,7 +222,7 @@ export default function DeliveryPartnerReviewForm({
           result.code ===
           "UNAUTHENTICATED"
         ) {
-          window.location.assign(
+          router.replace(
             `/auth/login?next=${encodeURIComponent(
               `/admin/delivery-partners/${applicantUserId}`
             )}`
@@ -235,7 +235,7 @@ export default function DeliveryPartnerReviewForm({
           result.code ===
           "UNAUTHORIZED"
         ) {
-          window.location.assign(
+          router.replace(
             "/account"
           );
 

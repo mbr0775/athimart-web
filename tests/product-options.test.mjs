@@ -15,8 +15,8 @@ function loader(overrides = {}) {
   function load(relative) {
     const file = path.resolve(relative);
     if (cache.has(file)) return cache.get(file).exports;
-    const module = { exports: {} };
-    cache.set(file, module);
+    const evaluatedModule = { exports: {} };
+    cache.set(file, evaluatedModule);
     const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX },
     });
@@ -30,8 +30,8 @@ function loader(overrides = {}) {
       }
       return require(name);
     };
-    vm.runInThisContext(`(function(require,module,exports){${outputText}\n})`, { filename: file })(localRequire, module, module.exports);
-    return module.exports;
+    vm.runInThisContext(`(function(require,module,exports){${outputText}\n})`, { filename: file })(localRequire, evaluatedModule, evaluatedModule.exports);
+    return evaluatedModule.exports;
   }
   return load;
 }

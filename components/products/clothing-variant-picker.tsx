@@ -1,3 +1,5 @@
+"use client";
+
 import { Check, Ruler } from "lucide-react";
 import Link from "@/components/navigation/navigation-link";
 import { clothingChoices, clothingVariantOptions } from "@/lib/products/clothing-variants";
@@ -7,7 +9,9 @@ import type { VariantOption } from "@/lib/products/product-variant-service";
 import type { Product } from "@/types/product";
 import styles from "./clothing-variant-picker.module.css";
 
-export default function ClothingVariantPicker({ product, variants, fitHref }: { product: Product; variants: VariantOption[]; fitHref?: string }) {
+export default function ClothingVariantPicker({ product, variants, fitHref, onSelect }: {
+  product: Product; variants: VariantOption[]; fitHref?: string; onSelect?: (product: Product) => void;
+}) {
   const selected = readVariant(product.attributes).values;
   const options = clothingVariantOptions(product, variants);
   if (!options.length) return null;
@@ -22,6 +26,7 @@ export default function ClothingVariantPicker({ product, variants, fitHref }: { 
       {basic && sizeChoices.length > 0 && <ul className={styles.choices} aria-label="Clothing sizes">
         {sizeChoices.map(({ size, option, inStock, selected: current }) => <li key={size}>
           <Link href={getProductPath(option.product)} scroll={false} aria-current={current ? "page" : undefined}
+            onNavigate={onSelect && option.details ? event => { event.preventDefault(); onSelect(option.details!); } : undefined}
             aria-label={`Size ${size}${option.values.colour ? `, ${option.values.colour}` : ""}, ${inStock ? "available" : "out of stock"}`}
             data-unavailable={!inStock}>
             <span>{size}{current && <Check size={14} aria-hidden="true" />}</span>
@@ -34,6 +39,7 @@ export default function ClothingVariantPicker({ product, variants, fitHref }: { 
         <ul className={styles.choices} aria-label={selected.size ? `Colours for size ${selected.size}` : "Clothing colours"}>
           {colourChoices.map(({ colour, option, selected: current }) => <li key={colour}>
             <Link href={getProductPath(option.product)} scroll={false} aria-current={current ? "page" : undefined}
+              onNavigate={onSelect && option.details ? event => { event.preventDefault(); onSelect(option.details!); } : undefined}
               aria-label={`${colour}${selected.size ? `, size ${selected.size}` : ""}, ${option.product.unitPrice > 0 ? money(option.product.unitPrice) : "price unavailable"}, ${option.product.stock > 0 ? `${option.product.stock} in stock` : "out of stock"}`}
               data-unavailable={option.product.stock <= 0}>
               <span>{colour}{current && <Check size={14} aria-hidden="true" />}</span>
@@ -46,6 +52,7 @@ export default function ClothingVariantPicker({ product, variants, fitHref }: { 
       {!basic && <ul className={styles.choices} aria-label="Clothing combinations">
         {options.map(option => <li key={option.product.productId}>
           <Link href={getProductPath(option.product)} scroll={false} aria-current={option.product.productId === product.id ? "page" : undefined}
+            onNavigate={onSelect && option.details ? event => { event.preventDefault(); onSelect(option.details!); } : undefined}
             data-unavailable={option.product.stock <= 0}>
             <span>{option.label}</span><small>{money(option.product.unitPrice)}{option.product.stock <= 0 ? " · Sold out" : ""}</small>
           </Link>

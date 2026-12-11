@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useAnimationActive } from "@/lib/hooks/use-animation-active";
 import styles from "./storefront-animation.module.css";
 
 export default function StorefrontAnimation() {
+  const ref = useRef<HTMLElement>(null);
+  const active = useAnimationActive(ref);
   const [paused, setPaused] = useState(false);
 
   return (
-    <figure className={styles.scene} data-paused={paused}>
+    <figure ref={ref} className={styles.scene} data-paused={paused || !active}>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 480" role="img" aria-labelledby="store-title store-description">
 <title id="store-title">From your store to their door</title>
 <desc id="store-description">An orange isometric shop packs a parcel into a white and orange cargo van. A confirmation check appears and the van drives away. The animation repeats every eight seconds.</desc>

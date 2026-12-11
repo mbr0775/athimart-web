@@ -181,8 +181,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               </div>
             ) : (
               <div className={styles.productGrid}>
-                {products.map((product, index) => (
-                  <ProductCard key={product.id} product={product} priority={index < 4} variant="editorial" />
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} variant="editorial" />
                 ))}
               </div>
             )}

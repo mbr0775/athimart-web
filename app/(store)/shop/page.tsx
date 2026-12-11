@@ -367,11 +367,10 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
             </div>
           ) : (
             <div className={styles.productGrid}>
-              {products.map((product, index) => (
+              {products.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
-                  priority={index < 2}
                   variant="editorial"
                 />
               ))}

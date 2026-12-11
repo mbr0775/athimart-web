@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { useReducedMotionPreference } from "@/lib/hooks/use-reduced-motion-preference";
 import styles from "./product-gallery.module.css";
-import type { ProductVideo } from "@/lib/products/product-video";
+import { videoPosterUrl, type ProductVideo } from "@/lib/products/product-video";
 
 interface ProductGalleryProps {
   images: string[];
@@ -63,13 +63,15 @@ export function ProductGallery({
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const videoOnly = Boolean(video) && !galleryImages.some(image => !failedImages.includes(image));
+  const isVideoVisible = Boolean(video) && (showVideo || videoOnly);
   const galleryRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const requestedImage = useRef(galleryImages[0] ?? null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const helpId = useId();
   const reduceMotion = useReducedMotionPreference();
-  const motionEnabled = !showVideo && presentation !== "fashion" && !reduceMotion && !isMotionPaused;
+  const motionEnabled = !isVideoVisible && presentation !== "fashion" && !reduceMotion && !isMotionPaused;
   const { scrollYProgress } = useScroll({
     target: galleryRef,
     offset: ["start end", "end start"],
@@ -163,21 +165,25 @@ export function ProductGallery({
       aria-label={`${productName} image gallery`}
     >
       <div className={styles.sticky}>
-        {showVideo && video && (
+        {isVideoVisible && video && (
           <div className={styles.videoStage} role="group" aria-label={`${productName} product video`}>
             <p className={styles.videoHeading}>See it in motion</p>
             {videoError ? (
               <div role="status" className={styles.videoFallback}>
-                <p>This video is unavailable right now. You can still explore the product photos.</p>
-                <button type="button" onClick={() => setShowVideo(false)}>Back to photos</button>
+                <p>{videoOnly ? "This video is unavailable right now. Please try again." : "This video is unavailable right now. You can still explore the product photos."}</p>
+                <button type="button" onClick={() => {
+                  if (videoOnly) setVideoError(false);
+                  else setShowVideo(false);
+                }}>{videoOnly ? "Try video again" : "Back to photos"}</button>
               </div>
             ) : (
-              <video key={video.url} controls playsInline preload="none" src={video.url}
+              <video key={video.url} controls playsInline preload={videoOnly ? "metadata" : "none"} src={video.url}
+                poster={videoPosterUrl(video)} autoPlay={videoOnly || undefined} muted={videoOnly || undefined} loop={videoOnly || undefined}
                 aria-label={`${productName} product video`} onError={() => setVideoError(true)} />
             )}
           </div>
         )}
-        {!showVideo && <>
+        {!isVideoVisible && <>
         <div
           className={styles.stage}
           data-motion={motionEnabled}
@@ -409,7 +415,7 @@ export function ProductGallery({
                 type="button"
                 onClick={() => chooseImage(index)}
                 aria-label={`Show ${productName} image ${index + 1}`}
-                aria-pressed={!showVideo && activeIndex === index}
+                aria-pressed={!isVideoVisible && activeIndex === index}
                 className={styles.thumbnail}
               >
                 {failedImages.includes(source) ? (
@@ -430,12 +436,12 @@ export function ProductGallery({
               </button>
             ))}
             {video && <button type="button" className={`${styles.thumbnail} ${styles.videoThumbnail}`}
-              aria-label={`Show ${productName} product video`} aria-pressed={showVideo}
+              aria-label={`Show ${productName} product video`} aria-pressed={isVideoVisible}
               onClick={() => { setVideoError(false); setShowVideo(true); }}>
               <Play size={22} aria-hidden="true" /><span>Video</span>
             </button>}
           </div>
-          {!showVideo && galleryImages.length > 1 && (
+          {!isVideoVisible && galleryImages.length > 1 && (
             <div className={styles.navigation}>
               <button
                 type="button"

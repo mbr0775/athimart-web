@@ -5,7 +5,9 @@ import ProductVideoPreview, { ProductVideoPoster } from "@/components/products/p
 import { readProductVideo } from "@/lib/products/product-video";
 import Link from "@/components/navigation/navigation-link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAnimationActive } from "@/lib/hooks/use-animation-active";
+import { useReducedMotionPreference } from "@/lib/hooks/use-reduced-motion-preference";
 
 import { getProductPath } from "@/lib/products/product-url";
 import type { Product } from "@/types/product";
@@ -23,6 +25,9 @@ function formatPrice(value: number): string {
 export function FeaturedProductsCarousel({
   products,
 }: Readonly<FeaturedProductsCarouselProps>) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const active = useAnimationActive(sectionRef);
+  const reducedMotion = useReducedMotionPreference();
   const [videoOpen, setVideoOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -31,14 +36,14 @@ export function FeaturedProductsCarousel({
   const activeProduct = products[currentIndex];
 
   useEffect(() => {
-    if (products.length < 2 || isPaused || manuallyPaused || videoOpen) return;
+    if (!active || reducedMotion || products.length < 2 || isPaused || manuallyPaused || videoOpen) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((index) => (index + 1) % products.length);
     }, 6000);
 
     return () => window.clearInterval(timer);
-  }, [products.length, isPaused, manuallyPaused, videoOpen]);
+  }, [active, reducedMotion, products.length, isPaused, manuallyPaused, videoOpen]);
 
   if (!activeProduct) return null;
   const video = readProductVideo(activeProduct.attributes);
@@ -51,6 +56,7 @@ export function FeaturedProductsCarousel({
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="featured-drops-heading"
       className="bg-[#faf7ef] py-10 sm:py-14"
     >

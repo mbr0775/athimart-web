@@ -53,6 +53,7 @@ function product(size = "54", price = 10300, stock = 3) {
 
 const variants = [product("56", 10800, 0), product("52", 10300, 4), product("54", 10300, 3)].map(item => ({
   label: `${item.attributes.variant_options.size} / Navy`, values: item.attributes.variant_options,
+  details: item,
   product: { productId: item.id, slug: item.slug, name: item.name, companyName: item.companyName,
     category: item.category, subCategory: item.subCategory, imageUrl: null, emoji: item.emoji,
     unitPrice: item.prices.LKR, stock: item.stock, currencyCode: "LKR" },
@@ -79,6 +80,96 @@ test("Abaya origin prefers the import country, falls back to legacy origin and n
   assert.equal(abayaOrigin({ "Import country": " United Arab Emirates ", "Imported from": "Dubai" }), "United Arab Emirates");
   assert.equal(abayaOrigin({ "Imported from": " Dubai, UAE " }), "Dubai, UAE");
   assert.equal(abayaOrigin({ country_code: "LK", "Import country": 123 }), "");
+});
+
+test("Abaya sizes and colours update price, stock, cart and URL locally while shared media stays mounted", t => {
+  const originalWindow = globalThis.window;
+  const urls = [];
+  globalThis.window = { history: { replaceState: (_, __, url) => urls.push(url) } };
+  t.after(() => { globalThis.window = originalWindow; });
+  let selected;
+  const load = loader({ ...common, react: { ...React, useState: initial => [selected ?? initial, value => { selected = value; }] } });
+  const View = load("components/products/abaya-product-view.tsx").default;
+  const Picker = load("components/products/clothing-variant-picker.tsx").default;
+  const green = { ...product("54", 11400, 1), id: "green-54", slug: "green-abaya-54", imageUrls: ["https://example.com/green.jpg"],
+    attributes: { ...product().attributes, variant_options: { size: "54", colour: "Green" } } };
+  const greenOption = load("lib/products/clothing-variants.ts").clothingVariantOptions(green, [])[0];
+  const props = { product: product(), variants: [...variants, greenOption] };
+  const nodes = root => !root || typeof root !== "object" ? [] : Array.isArray(root) ? root.flatMap(nodes) : [root, ...nodes(root.props?.children)];
+  const render = () => View(props);
+  const find = (tree, type) => nodes(tree).find(node => node.type === type);
+  function choose(tree, label) {
+    const picker = Picker(find(tree, Picker).props);
+    const choice = nodes(picker).find(node => node.props?.["aria-label"]?.startsWith(label));
+    let prevented = false;
+    choice.props.onNavigate({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true, "Cancel route navigation before global loading feedback starts");
+  }
+  let tree = render();
+  const originalMediaKey = find(tree, Gallery).key;
+  choose(tree, "Size 56,");
+  tree = render();
+  assert.equal(find(tree, Gallery).key, originalMediaKey, "Selecting a size must not restart shared media");
+  assert.deepEqual([find(tree, CartButton).props.product.productId, find(tree, CartButton).props.product.unitPrice,
+    find(tree, CartButton).props.product.stock], ["product-56", 10800, 0]);
+  assert.match(renderToStaticMarkup(tree), /Size 56 in Navy is currently out of stock/);
+  choose(tree, "Size 54,");
+  tree = render();
+  choose(tree, "Green, size 54,");
+  tree = render();
+  assert.notEqual(find(tree, Gallery).key, originalMediaKey, "A different colour photo must replace the media");
+  assert.deepEqual(find(tree, Gallery).props.images, green.imageUrls);
+  assert.deepEqual([find(tree, CartButton).props.product.productId, find(tree, CartButton).props.product.unitPrice,
+    find(tree, CartButton).props.product.stock], ["green-54", 11400, 1]);
+  assert.match(renderToStaticMarkup(tree), /Selected size: 54.*Green/);
+  assert.equal(urls.length, 3);
+  assert.match(urls.at(-1), /green-abaya-54$/);
+});
+
+test("the variant lookup supplies the saved Abaya details needed for immediate local selection", async () => {
+  const items = [product("54"), product("56", 10800, 0)];
+  const filters = [];
+  const query = { select() { return query; }, eq(key, value) { filters.push([key, value]); return query; },
+    order() { return query; }, limit: async () => ({ data: items, error: null }) };
+  const load = loader({ "@/lib/supabase/public-client": { publicSupabase: { from: () => query } },
+    "./product-mapper": { mapProduct: item => item } });
+  const options = await load("lib/products/product-variant-service.ts").findProductVariants(items[0]);
+  assert.equal(options.length, 2);
+  assert.equal(options.find(option => option.product.productId === "product-56").details, items[1]);
+  assert(filters.some(([key, value]) => key === "is_active" && value === true));
+  assert(filters.some(([key, value]) => key === "vendor_id" && value === items[0].shopId));
+  const compact = await load("lib/products/product-variant-service.ts").findProductVariants(items[0], false);
+  assert(compact.every(option => !option.details), "Cart option responses must not carry complete product descriptions and galleries");
+});
+
+test("other clothing and pack sizes also select locally with exact pricing and inventory", t => {
+  const originalWindow = globalThis.window;
+  globalThis.window = { history: { replaceState() {} } };
+  t.after(() => { globalThis.window = originalWindow; });
+  for (const clothing of [true, false]) {
+    let selected;
+    const load = loader({ ...common, react: { ...React, useState: initial => [selected ?? initial, value => { selected = value; }] } });
+    const View = load("components/products/product-detail-view.tsx").default;
+    const Picker = load("components/products/clothing-variant-picker.tsx").default;
+    const make = (size, price, stock) => ({ ...product(size, price, stock), category: clothing ? "Fashion" : "Grocery",
+      subCategory: clothing ? "Women Clothing" : "Rice, Grains & Pulses",
+      attributes: { pack_group: "one-product", variant_options: clothing ? { size, colour: "Navy" } : { packSize: size } } });
+    const initial = make("54", 10300, 3), next = make("56", 10800, 0);
+    const options = [initial, next].map(item => load("lib/products/clothing-variants.ts").clothingVariantOptions(item, [])[0]);
+    const props = { product: initial, variants: options };
+    const nodes = root => !root || typeof root !== "object" ? [] : Array.isArray(root) ? root.flatMap(nodes) : [root, ...nodes(root.props?.children)];
+    let tree = View(props);
+    const mediaKey = nodes(tree).find(node => node.type === Gallery).key;
+    const choices = clothing ? Picker(nodes(tree).find(node => node.type === Picker).props) : tree;
+    const choice = nodes(choices).find(node => node.props?.href?.endsWith(next.slug) && node.props.onNavigate);
+    let prevented = false;
+    choice.props.onNavigate({ preventDefault() { prevented = true; } });
+    assert(prevented);
+    tree = View(props);
+    const cart = nodes(tree).find(node => node.type === CartButton).props.product;
+    assert.deepEqual([cart.productId, cart.unitPrice, cart.stock], [next.id, 10800, 0]);
+    assert.equal(nodes(tree).find(node => node.type === Gallery).key, mediaKey);
+  }
 });
 
 test("Abaya showcase filters real origins, excludes other categories and preserves listings without an origin", () => {

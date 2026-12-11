@@ -1,5 +1,7 @@
 "use client";
 
+import { useNavigationRouter as useRouter } from "@/components/navigation/navigation-feedback";
+
 import type { ChangeEvent } from "react";
 import { useState } from "react";
 import {
@@ -165,6 +167,7 @@ export default function DocumentUploadField({
   disabled = false,
   onUploadComplete,
 }: Readonly<DocumentUploadFieldProps>) {
+  const router = useRouter();
   const [
     uploadedPath,
     setUploadedPath,
@@ -310,7 +313,7 @@ export default function DocumentUploadField({
         userError ||
         !user
       ) {
-        window.location.assign(
+        router.replace(
           `/auth/login?next=${encodeURIComponent(
             "/delivery-partner/register"
           )}`
@@ -432,7 +435,7 @@ export default function DocumentUploadField({
           linkResult.code ===
           "UNAUTHENTICATED"
         ) {
-          window.location.assign(
+          router.replace(
             `/auth/login?next=${encodeURIComponent(
               "/delivery-partner/register"
             )}`

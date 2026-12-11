@@ -186,6 +186,29 @@ test("links without a feedback provider retain Next's default navigation", () =>
   assert.deepEqual(h.calls, []);
 });
 
+test("reselecting Home clears a section hash and returns to the top without requesting a page", t => {
+  const originalWindow = globalThis.window;
+  const historyCalls = [], scrollCalls = [];
+  globalThis.window = { location: new URL("https://www.athimart.com/#categories"),
+    history: { replaceState: (...args) => historyCalls.push(args) }, scrollTo: options => scrollCalls.push(options) };
+  t.after(() => { globalThis.window = originalWindow; });
+  const h = linkHarness();
+  const element = h.Link({ href: "/" });
+  element.props.ref({ href: "https://www.athimart.com/" });
+  let prevented = false;
+  element.props.onNavigate({ preventDefault() { prevented = true; } });
+  assert(prevented);
+  assert.deepEqual(historyCalls, [[null, "", "/"]]);
+  assert.deepEqual(scrollCalls, [{ top: 0, left: 0, behavior: "instant" }]);
+  assert.deepEqual(h.calls, []);
+  assert.equal(h.transitions.length, 0);
+  const pending = linkHarness({ pending: true });
+  const home = pending.Link({ href: "/" });
+  home.props.ref({ href: "https://www.athimart.com/" });
+  home.props.onNavigate({ preventDefault() {} });
+  assert.equal(pending.transitions.length, 1, "Clicking Home must still supersede a different pending navigation");
+});
+
 test("only the activated link reports busy, clearing when navigation ends or another link takes over", () => {
   const feedback = { pending: true, activeControl: "fixture-link" };
   const h = linkHarness(feedback);

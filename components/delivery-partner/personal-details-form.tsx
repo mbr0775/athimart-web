@@ -8,7 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigationRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import {
   AlertCircle,
   ArrowLeft,
@@ -363,7 +363,7 @@ export default function PersonalDetailsForm({
           result.code ===
           "UNAUTHENTICATED"
         ) {
-          window.location.assign(
+          router.replace(
             `/auth/login?next=${encodeURIComponent(
               "/delivery-partner/register"
             )}`

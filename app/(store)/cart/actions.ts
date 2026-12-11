@@ -40,7 +40,7 @@ export async function loadCartVariants(ids: string[]): Promise<Record<string, Va
     const key = `${product.shopId}/${group}`;
     let options = groups.get(key);
     if (!options) {
-      options = findProductVariants(product);
+      options = findProductVariants(product, false);
       groups.set(key, options);
     }
     const variants = await options;

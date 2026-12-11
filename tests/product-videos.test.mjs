@@ -169,16 +169,58 @@ test("cross-origin, expired and malformed API requests cannot authorize uploads"
   } finally { process.env.CLOUDINARY_API_SECRET = previous; }
 });
 
-test("the customer gallery offers video without fetching or autoplaying it on page load", () => {
+test("the customer gallery keeps photos first and does not load their optional video on page load", () => {
   const passthrough = ({ children, ...props }) => React.createElement("div", Object.fromEntries(Object.entries(props).filter(([key]) => !["style", "initial", "animate", "exit", "transition"].includes(key))), children);
   const load = loader({ "next/image": { __esModule: true, default: () => null }, "motion/react": {
     AnimatePresence: passthrough, m: { div: passthrough }, useScroll: () => ({ scrollYProgress: { get: () => 0 } }),
     useMotionValue: () => ({ get: () => 0, set() {} }), useSpring: value => value, useTransform: () => 0, useMotionTemplate: () => "none",
   }, "@/lib/hooks/use-reduced-motion-preference": { useReducedMotionPreference: () => true } });
   const { ProductGallery } = load("components/products/product-gallery.tsx");
-  const html = renderToStaticMarkup(React.createElement(ProductGallery, { images: [], video: signed, productName: "Abaya", companyName: "Ayn", fallbackEmoji: "", discountPercent: 0 }));
+  const html = renderToStaticMarkup(React.createElement(ProductGallery, { images: ["https://example.com/abaya.jpg"], video: signed, productName: "Abaya", companyName: "Ayn", fallbackEmoji: "", discountPercent: 0 }));
   assert.match(html, /Show Abaya product video/);
   assert.doesNotMatch(html, /<video|autoplay|res.cloudinary.com/);
+});
+
+test("video-only product previews autoplay muted inline and offer retry if playback fails", () => {
+  const harness = interactive("components/products/product-gallery.tsx", {
+    "motion/react": { AnimatePresence: "div", m: { div: "div" }, useScroll: () => ({ scrollYProgress: { get: () => 0 } }),
+      useMotionValue: () => ({ get: () => 0, set() {} }), useSpring: value => value, useTransform: () => 0, useMotionTemplate: () => "none" },
+    "@/lib/hooks/use-reduced-motion-preference": { useReducedMotionPreference: () => true },
+  });
+  const props = { images: ["", "  "], video: signed, productName: "Abaya", companyName: "Ayn", fallbackEmoji: "", discountPercent: 0, presentation: "fashion" };
+  const render = () => harness.render(harness.component.ProductGallery, props);
+  let tree = render();
+  const player = elements(tree, node => node.type === "video")[0];
+  assert.equal(player.props.src, signed.url);
+  for (const prop of ["autoPlay", "muted", "loop", "playsInline", "controls"]) assert.equal(player.props[prop], true, prop);
+  assert.match(player.props.poster, /\.jpg$/);
+  assert.equal(elements(tree, node => node.props?.children === "Product image unavailable").length, 0);
+  assert.equal(elements(tree, node => node.props?.["aria-label"] === "Show Abaya product video")[0].props["aria-pressed"], true);
+  player.props.onError();
+  tree = render();
+  assert.equal(elements(tree, node => node.props?.children === "Back to photos").length, 0);
+  elements(tree, node => node.type === "button" && node.props.children === "Try video again")[0].props.onClick();
+  assert.equal(elements(render(), node => node.type === "video").length, 1);
+  props.video = null;
+  tree = render();
+  assert.equal(elements(tree, node => node.type === "video").length, 0);
+  assert.equal(elements(tree, node => node.props?.children === "Product image unavailable").length, 1);
+});
+
+test("the product video replaces the placeholder when every photo fails to load", () => {
+  const harness = interactive("components/products/product-gallery.tsx", {
+    "next/image": { __esModule: true, default: "product-image" },
+    "motion/react": { AnimatePresence: "div", m: { div: "div" }, useScroll: () => ({ scrollYProgress: { get: () => 0 } }),
+      useMotionValue: () => ({ get: () => 0, set() {} }), useSpring: value => value, useTransform: () => 0, useMotionTemplate: () => "none" },
+    "@/lib/hooks/use-reduced-motion-preference": { useReducedMotionPreference: () => true },
+  });
+  const props = { images: ["https://example.com/abaya.jpg"], video: signed, productName: "Abaya", companyName: "Ayn", fallbackEmoji: "", discountPercent: 0 };
+  const render = () => harness.render(harness.component.ProductGallery, props);
+  let tree = render();
+  assert.equal(elements(tree, node => node.type === "video").length, 0);
+  elements(tree, node => node.type === "product-image" && node.props.onError)[0].props.onError();
+  tree = render();
+  assert.equal(elements(tree, node => node.type === "video")[0].props.autoPlay, true);
 });
 
 function interactive(file, overrides = {}) {
@@ -263,7 +305,10 @@ test("colour and size cart options carry their own video, price and stock", () =
 
 const storefrontMocks = {
   "@/components/navigation/navigation-link": { __esModule: true, default: "a" },
-  "next/image": { __esModule: true, default: ({ fill, priority, ...props }) => React.createElement("img", props) },
+  "next/image": { __esModule: true, default: props => {
+    const imageProps = { ...props }; delete imageProps.fill; delete imageProps.priority;
+    return React.createElement("img", imageProps);
+  } },
   "@/lib/fonts": { editorialFont: { variable: "editorial" } },
 };
 const cardProduct = { id: owner, slug: cartItem.slug, name: cartItem.name, companyName: "Ayn Abaya", category: "Fashion", subCategory: "Abayas",

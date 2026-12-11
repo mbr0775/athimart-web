@@ -181,13 +181,14 @@ test("checkout prefills each field, autosaves valid blur changes, and waits for 
   const mockForm = { values: { ...details }, reportValidity: () => true };
   global.FormData = class { constructor(form) { this.values = form.values; } get(name) { return this.values[name] ?? null; } };
   const fixture = { items: [{ productId: owner, name: "Example product", unitPrice: 100, quantity: 1, currencyCode: "LKR" }] };
-  const states = [fixture, true, false, "", null], saved = [], orders = [];
+  const states = [fixture, true, false, "", null], saved = [], orders = [], redirects = [];
   let index = 0, finishSave;
   const pendingSave = new Promise(resolve => { finishSave = resolve; });
   const styles = { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) };
   const overrides = {
     react: { ...React, useState: initial => { const cursor = index++; if (!(cursor in states)) states[cursor] = initial; return [states[cursor], value => { states[cursor] = value; }]; }, useRef: () => ({ current: mockForm }), useMemo: fn => fn(), useEffect: () => {} },
     "@/components/navigation/navigation-link": { __esModule: true, default: "a" },
+    "@/components/navigation/navigation-feedback": { useNavigationRouter: () => ({ replace: path => redirects.push(path) }) },
     "motion/react": { useReducedMotion: () => false },
     "@/lib/fonts": { editorialFont: { variable: "editorial" } },
     "@/components/cart/cart-product-image": { __esModule: true, default: () => null },
@@ -222,6 +223,7 @@ test("checkout prefills each field, autosaves valid blur changes, and waits for 
     await pending;
     assert.equal(orders.length, 1);
     assert.equal(orders[0].shippingCity, "Galle");
+    assert.deepEqual(redirects, ["/auth/login?next=%2Fcheckout"]);
     index = 0;
     nodes = flat(Client({ initialDeliveryDetails: details, isSignedIn: false, profileError: "" }));
     nodes.find(node => node.type === "form").props.onBlurCapture({ target: { getAttribute: () => "shippingCity" } });

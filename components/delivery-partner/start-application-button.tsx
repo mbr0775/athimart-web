@@ -1,5 +1,7 @@
 "use client";
 
+import { useNavigationRouter as useRouter } from "@/components/navigation/navigation-feedback";
+
 import Link from "@/components/navigation/navigation-link";
 import {
   useState,
@@ -40,6 +42,7 @@ function formatStatus(
 export default function StartApplicationButton({
   initialApplication = null,
 }: Readonly<StartApplicationButtonProps>) {
+  const router = useRouter();
   const [
     isPending,
     startTransition,
@@ -74,7 +77,7 @@ export default function StartApplicationButton({
           result.code ===
           "UNAUTHENTICATED"
         ) {
-          window.location.assign(
+          router.replace(
             `/auth/login?next=${encodeURIComponent(
               "/delivery-partner"
             )}`

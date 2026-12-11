@@ -14,6 +14,7 @@ export function clothingVariantOptions(product: Product, variants: VariantOption
   const options = variants.filter(option => option.product.productId !== product.id);
   if (variantSummary(current)) options.push({
     label: variantSummary(current), values: current,
+    details: product,
     product: {
       productId: product.id, slug: product.slug, name: product.name, companyName: product.companyName,
       category: product.category, subCategory: product.subCategory, imageUrl: product.imageUrls[0] ?? null, video: readProductVideo(product.attributes),

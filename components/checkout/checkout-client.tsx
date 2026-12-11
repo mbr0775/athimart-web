@@ -1,5 +1,7 @@
 "use client";
 
+import { useNavigationRouter as useRouter } from "@/components/navigation/navigation-feedback";
+
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import Link from "@/components/navigation/navigation-link";
 import { useReducedMotion } from "motion/react";
@@ -32,6 +34,7 @@ function formatLkr(amount: number): string {
 }
 
 export default function CheckoutClient({ initialDeliveryDetails, isSignedIn, profileError }: { initialDeliveryDetails: DeliveryDetails; isSignedIn: boolean; profileError: string }) {
+  const router = useRouter();
   const [cart, setCart] = useState<ShoppingCart>(createEmptyCart);
   const media = useCartProductMedia(cart.items);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -99,7 +102,7 @@ export default function CheckoutClient({ initialDeliveryDetails, isSignedIn, pro
       });
       if (!result.success) {
         if (result.code === "UNAUTHENTICATED") {
-          window.location.assign(`/auth/login?next=${encodeURIComponent("/checkout")}`);
+          router.replace(`/auth/login?next=${encodeURIComponent("/checkout")}`);
           return;
         }
         setErrorMessage(result.message);

@@ -143,11 +143,10 @@ export function CollectionView({
             </div>
           ) : (
             <div className={styles.grid}>
-              {products.map((product, index) => (
+              {products.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
-                  priority={index < 2}
                   variant="editorial"
                 />
               ))}

@@ -8,9 +8,9 @@ import type { CategoryPreviews } from "@/lib/products/product-category-service";
 import CategoryCard from "./category-card";
 import styles from "./shop-category-section.module.css";
 
-export default function ShopCategorySection({ previews = {} }: { previews?: CategoryPreviews }) {
+export default function ShopCategorySection({ previews = {}, anchorId = "categories" }: { previews?: CategoryPreviews; anchorId?: string | null }) {
   return (
-    <section id="categories" aria-labelledby="categories-heading" className={`${styles.section} ${editorialFont.variable}`}>
+    <section id={anchorId ?? undefined} aria-labelledby="categories-heading" className={`${styles.section} ${editorialFont.variable}`}>
       <div className={styles.container}>
         <div className={styles.header}>
           <div>

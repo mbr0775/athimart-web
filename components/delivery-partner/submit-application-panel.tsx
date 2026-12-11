@@ -84,7 +84,7 @@ export default function SubmitApplicationPanel({
           result.code ===
           "UNAUTHENTICATED"
         ) {
-          window.location.assign(
+          router.replace(
             `/auth/login?next=${encodeURIComponent(
               "/delivery-partner/register/documents"
             )}`
