@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/navigation/navigation-link";
-import { getPrivacyContact } from "@/lib/legal/privacy-contact";
+import { getPrivacyContact, legalBusiness } from "@/lib/legal/privacy-contact";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
@@ -15,6 +15,12 @@ export default function TermsPage() {
     <>
       <h1>Terms &amp; Conditions</h1>
       <p>These terms govern use of the AthiMart marketplace, AthiMart Customer and AthiMart Seller.</p>
+      <p>
+        Operated by {legalBusiness.name}, headquartered at {legalBusiness.address}.
+        Contact <a href={`mailto:${email}`}>{email}</a> for marketplace support, complaints,
+        privacy requests or reports of illegal products or content. Identify the listing or content,
+        explain the issue and provide supporting information. Keep passwords and verification codes private.
+      </p>
       <h2>Accounts</h2>
       <p>Provide accurate information, keep your sign-in details private, and use your own account. Seller tools require an approved seller account.</p>
       <h2>Orders and returns</h2>

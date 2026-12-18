@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
+import { getPrivacyContact, legalBusiness } from "@/lib/legal/privacy-contact";
 
 export const metadata: Metadata = {
   title: "Returns Policy",
@@ -83,6 +84,7 @@ const policyHighlights = [
 ] as const;
 
 export default function ReturnsPage() {
+  const email = getPrivacyContact();
   return (
     <article>
       {/* =====================================================
@@ -366,6 +368,56 @@ export default function ReturnsPage() {
               </section>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="athimart-section" aria-labelledby="european-consumer-rights">
+        <div className="athimart-container space-y-5 font-body leading-7">
+          <h2 id="european-consumer-rights" className="athimart-title-large">
+            Mandatory European consumer rights
+          </h2>
+          <p>
+            The Sri Lankan voluntary return periods above do not limit mandatory rights where
+            European consumer law applies. Availability for delivery is determined at checkout;
+            this policy does not mean that delivery to every country is available.
+          </p>
+          <p>
+            For covered distance purchases from a business seller, you generally have 14 days
+            after receiving goods to notify the seller that you withdraw without giving a reason,
+            and a further 14 days to send them back. Services generally have a 14-day withdrawal
+            period from the contract date. Legal exceptions can apply, including certain perishable,
+            personalised or unsealed hygiene goods and qualifying digital content or fully performed
+            services where the required prior consent and acknowledgement have been obtained.
+          </p>
+          <p>
+            To withdraw or report faulty goods, email <a className="underline" href={`mailto:${email}?subject=AthiMart%20return%20or%20withdrawal`}>{email}</a>
+            {" "}with your order number, seller, product, delivery date and your request. A clear
+            withdrawal statement is sufficient. Request the correct return destination before posting;
+            the headquarters address is not automatically the return destination.
+          </p>
+          <p>
+            For a valid withdrawal, reimbursement is generally due within 14 days of notification,
+            including the cost of standard outbound delivery, using the original payment method unless
+            you expressly agree otherwise without additional fees. For goods, reimbursement may be withheld
+            until the goods are received or proof of sending is supplied, whichever is earlier.
+            You bear direct return costs only where you were properly informed beforehand and applicable
+            law allows it. Deductions for diminished value are limited to what the law permits.
+            Mandatory refunds are not replaced with store credit without your agreement.
+          </p>
+          <p>
+            EU purchases of goods from a business seller generally carry a minimum two-year legal
+            guarantee for nonconformity. Depending on the circumstances, you may be entitled to free
+            repair or replacement, a price reduction or a refund. National law can provide additional
+            protection. Private-seller transactions may have different rights; the seller&apos;s status
+            must be made clear before purchase. Contact us if you cannot resolve an issue with the seller.
+          </p>
+          <h3 className="font-semibold">Optional withdrawal notice</h3>
+          <p>
+            To: {legalBusiness.name}, {legalBusiness.address}, {email}. I give notice that I withdraw
+            from my contract for: [products/services and order number]. Ordered on: [date]. Received on:
+            [date]. Customer name: [name]. Customer address: [address]. Date: [date].
+            A signature is needed only if this notice is sent on paper. You may send this notice by email.
+          </p>
         </div>
       </section>
 
