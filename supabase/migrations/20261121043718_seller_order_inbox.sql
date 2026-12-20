@@ -69,8 +69,17 @@ declare
   unit_amount numeric;
   line_amount numeric;
 begin
-  select * into product from public.products where id = new.product_id for share;
-  if not found then raise exception 'Ordered product could not be found.'; end if;
+  -- Production stores order_items.product_id as text, while products.id is
+  -- UUID. Validate before casting, preserving the indexed product lookup.
+  if coalesce(item->>'product_id','') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    select * into product from public.products where id = (item->>'product_id')::uuid for share;
+  end if;
+  if product.id is null then
+    -- The existing vendor-assignment trigger leaves legacy / official items
+    -- without a vendor. Keep those in the existing admin dispatch flow.
+    if item ? 'vendor_id' and nullif(item->>'vendor_id','') is null then return new; end if;
+    raise exception 'Ordered product could not be found.';
+  end if;
   -- Ownerless official-store products retain the existing admin dispatch flow.
   if product.vendor_id is null then return new; end if;
   if not exists (select 1 from public.profiles p where p.id = product.vendor_id

@@ -14,7 +14,7 @@ const productB = "00000000-0000-4000-8000-000000000002";
 const official = "00000000-0000-4000-8000-000000000003";
 const orderId = "00000000-0000-4000-8000-000000000004";
 
-async function database() {
+async function database({ liveShape = false } = {}) {
   const db = await PGlite.create();
   await db.exec(`
     create role anon; create role authenticated;
@@ -27,8 +27,8 @@ async function database() {
       shipping_name text default 'Test Buyer',shipping_phone text default '+94771234567',shipping_address_line1 text default 'Example delivery address',
       shipping_address_line2 text,shipping_city text default 'Colombo',shipping_state text,shipping_postal_code text,shipping_country text default 'Sri Lanka',
       currency_code text default 'LKR',payment_method text default 'Cash on Delivery',total numeric default 9999);
-    create table public.order_items(id uuid primary key default gen_random_uuid(),order_id uuid references public.orders(id),product_id uuid references public.products(id),
-      product_name text,quantity integer,unit_price numeric,line_total numeric);
+    create table public.order_items(id uuid primary key default gen_random_uuid(),order_id uuid references public.orders(id),
+      ${liveShape ? "product_id text, product_name text, quantity integer, price numeric, total numeric, vendor_id uuid references public.profiles(id), fulfillment_status text default 'Pending'" : "product_id uuid references public.products(id), product_name text,quantity integer,unit_price numeric,line_total numeric"});
     alter table public.orders enable row level security;
     create policy customer_orders on public.orders for select to authenticated using (user_id=(select auth.uid()));
     grant select on public.orders,public.profiles,public.products to authenticated;
@@ -36,6 +36,19 @@ async function database() {
       ('${buyer}','customer',null),('${otherBuyer}','customer',null),('${sellerA}','seller','approved'),('${sellerB}','vendor','approved'),('${pendingSeller}','seller','pending');
     insert into public.products(id,vendor_id,name,seller_name,stock) values
       ('${productA}','${sellerA}','Product A','Shop A',10),('${productB}','${sellerB}','Product B','Shop B',10),('${official}',null,'Official item','AthiMart',10);
+  `);
+  if (liveShape) await db.exec(`
+    create function public.assign_order_item_vendor() returns trigger language plpgsql security definer set search_path=public as $$
+    begin
+      new.vendor_id := null;
+      if new.product_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+        select p.vendor_id into new.vendor_id from public.products p where p.id=new.product_id::uuid;
+      end if;
+      if tg_op='INSERT' then new.fulfillment_status := 'Pending'; end if;
+      return new;
+    end; $$;
+    create trigger assign_order_item_vendor_trigger before insert or update of product_id on public.order_items
+      for each row execute function public.assign_order_item_vendor();
   `);
   await db.exec(migration);
   return db;
@@ -78,6 +91,38 @@ test("checkout transaction routes each seller only their purchased items, leavin
     assert.equal((await asUser(db,buyer,tx=>tx.query("select * from public.seller_order_lines"))).rows.length,2);
     assert.equal((await asUser(db,otherBuyer,tx=>tx.query("select * from public.seller_order_fulfillments"))).rows.length,0);
     assert.equal((await asUser(db,sellerA,tx=>tx.query("select * from public.seller_order_lines"))).rows.length,1);
+  } finally { await db.close(); }
+});
+
+test("production text product IDs and price/total snapshots route through the existing vendor trigger", async () => {
+  const db = await database({ liveShape: true });
+  try {
+    await db.query("insert into public.orders(id,user_id) values ($1,$2)", [orderId,buyer]);
+    await db.query(`insert into public.order_items(order_id,product_id,product_name,quantity,price,total,vendor_id) values
+      ($1,$2,'Purchased A',2,125,250,$4),($1,$3,'Purchased B',1,70,70,$5)`, [orderId,productA.toUpperCase(),productB,sellerB,sellerA]);
+    const a = await inbox(db,sellerA), b = await inbox(db,sellerB);
+    assert.equal(a.total,1); assert.equal(b.total,1);
+    assert.equal(a.orders[0].subtotal,250); assert.equal(b.orders[0].subtotal,70);
+    assert.equal(a.orders[0].seller_order_lines[0].quantity,2);
+    assert.equal(a.orders[0].seller_order_lines[0].unit_price,125);
+    assert(!JSON.stringify(a).includes('Purchased B'));
+    assert.equal((await db.query("select fulfillment_status from public.order_items limit 1")).rows[0].fulfillment_status,'Pending');
+    await db.query("update public.products set vendor_id=$1 where id=$2", [sellerB,productA]);
+    assert.equal((await inbox(db,sellerA)).orders[0].subtotal,250);
+    assert.equal((await inbox(db,sellerB)).orders[0].subtotal,70);
+  } finally { await db.close(); }
+});
+
+test("legacy text IDs without a seller keep the existing admin flow without breaking insertion", async () => {
+  const db = await database({ liveShape: true });
+  try {
+    await db.query("insert into public.orders(id,user_id) values ($1,$2)", [orderId,buyer]);
+    for (const id of ['legacy-catalog-item','00000000-0000-4000-8000-000000000099',official]) {
+      await db.query("insert into public.order_items(order_id,product_id,quantity,price,total) values ($1,$2,1,20,20)",[orderId,id]);
+    }
+    assert.equal((await db.query("select count(*)::int as count from public.order_items")).rows[0].count,3);
+    assert.equal((await inbox(db,sellerA)).total,0);
+    assert.equal((await db.query("select count(*)::int as count from public.seller_order_lines")).rows[0].count,0);
   } finally { await db.close(); }
 });
 
