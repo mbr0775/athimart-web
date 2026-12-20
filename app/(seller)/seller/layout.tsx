@@ -14,6 +14,8 @@ import { getCurrentSeller } from "@/lib/auth/seller";
  * after public AthiMart indexing is enabled.
  */
 export const metadata: Metadata = {
+  title: { default: "Seller workspace", template: "%s | AthiMart Seller" },
+  description: "Manage your AthiMart products, stock, orders and delivered sales.",
   robots: {
     index: false,
     follow: false,
