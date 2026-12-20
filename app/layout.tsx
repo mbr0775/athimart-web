@@ -12,6 +12,7 @@ import { getCurrentProfileIdentity } from "@/lib/account/current-profile";
 import { allowSearchIndexing, siteConfig } from "@/config/site";
 
 import { editorialFont } from "@/lib/fonts";
+import { PrivacyChoices } from "@/components/privacy/privacy-choices";
 import "./globals.css";
 
 /**
@@ -158,6 +159,7 @@ export default async function RootLayout({ children }: Readonly<RootLayoutProps>
           <NavigationFeedbackProvider>
             <MotionProvider>{children}</MotionProvider>
             <StandaloneAccountLink />
+            <PrivacyChoices analyticsId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? ""} />
           </NavigationFeedbackProvider>
         </ProfileProvider>
       </body>

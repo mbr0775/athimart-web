@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy Policy</h1>
-      <p>Last updated: 18 December 2026.</p>
+      <p>Last updated: 20 December 2026.</p>
       <p>
         This policy applies to the AthiMart marketplace at www.athimart.com and to the
         AthiMart Customer and AthiMart Seller apps operated by AthiMart.
@@ -34,6 +34,15 @@ export default function PrivacyPage() {
         <li><strong>Marketplace activity.</strong> Posts, comments, messages, reports, and appeal submissions are used to provide the features you use and respond to support or moderation requests.</li>
         <li><strong>Technical information.</strong> Session cookies keep you signed in. When Google Analytics is enabled on the website, it records information such as pages visited, device and browser information, and interactions. The seller app opens the seller website inside the app.</li>
       </ul>
+      <h2>Optional analytics and your choices</h2>
+      <p>
+        Google Analytics is loaded only after you choose “Accept analytics”. Choosing “Reject optional”
+        keeps it off. Use “Privacy choices” on any page to change your decision. Withdrawing permission
+        stops future analytics collection and clears accessible Google Analytics cookies on this website;
+        it does not erase information already received by Google. Turning analytics off reloads the page.
+        We remember your choice on this browser for up to 180 days. Essential sign-in and preference
+        storage continues to work when optional analytics is rejected.
+      </p>
       <h2>Who receives information</h2>
       <p>
         We use Supabase for account authentication, data and file storage, and Vercel to host the website.

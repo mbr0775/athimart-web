@@ -1,4 +1,4 @@
-import { GoogleAnalytics } from "@next/third-parties/google";
+import { ConsentedAnalytics } from "@/components/privacy/consented-analytics";
 
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -37,7 +37,7 @@ className="min-h-screen"
 
 <MobileBottomNav />
 
-{analyticsId && <GoogleAnalytics gaId={analyticsId} />}
+{analyticsId && <ConsentedAnalytics analyticsId={analyticsId} />}
 
 
 </>
