@@ -17,6 +17,7 @@ function consentStore({ stored = null, blocked = false } = {}) {
     localStorage: {
       getItem: () => stored,
       setItem: (_, value) => { if (blocked) throw new Error("Storage blocked"); stored = value; },
+      removeItem: () => { stored = null; },
     },
     dispatchEvent: event => events.push(event.type),
   };
@@ -25,7 +26,7 @@ function consentStore({ stored = null, blocked = false } = {}) {
     set cookie(value) { cookies.push(value); },
   };
   vm.runInNewContext(compiled, { module, exports: module.exports, window, document, Event });
-  return { api: module.exports, window, cookies, events };
+  return { api: module.exports, window, cookies, events, storedValue: () => stored };
 }
 
 test("missing, corrupted, outdated and future consent never enables analytics", () => {
@@ -46,10 +47,11 @@ test("a remembered rejection stays rejected across page loads", () => {
 
 test("storage failure cannot restore earlier consent after an opt-out", () => {
   const saved = JSON.stringify({version: 1, choice: "accepted", savedAt: Date.now()});
-  const {api, events} = consentStore({stored: saved, blocked: true});
+  const {api, events, storedValue} = consentStore({stored: saved, blocked: true});
   assert.equal(api.readAnalyticsConsent(), "accepted");
   assert.equal(api.saveAnalyticsConsent("rejected"), false);
   assert.equal(api.readAnalyticsConsent(), "rejected");
+  assert.equal(storedValue(), null, "old acceptance must not reappear on the next page load");
   assert.deepEqual(events, [api.CONSENT_EVENT]);
 });
 

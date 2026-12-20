@@ -27,6 +27,7 @@ export function saveAnalyticsConsent(choice: AnalyticsChoice): boolean {
     return true;
   } catch {
     // A blocked/full storage area must never turn an attempted opt-out into consent.
+    try { window.localStorage.removeItem(CONSENT_KEY); } catch { /* Storage may be entirely unavailable. */ }
     temporaryRejection = true;
     window.dispatchEvent(new Event(CONSENT_EVENT));
     return false;
