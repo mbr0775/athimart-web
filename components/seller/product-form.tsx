@@ -1010,15 +1010,7 @@ export function ProductForm({
             />
 
             <p className="font-body text-xs leading-6 text-[var(--text-soft)]">
-              The product and
-              uploaded image
-              URLs will be
-              saved in the
-              shared Supabase
-              database used by
-              the website and
-              Flutter
-              application.
+              Your product details and photos will be saved to your seller inventory.
             </p>
           </div>
       </div>

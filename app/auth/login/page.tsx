@@ -54,6 +54,19 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   if (user) redirect(nextPath);
 
+  if (nextPath === "/seller" || nextPath.startsWith("/seller/")) {
+    return <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-6 px-6 py-12">
+      <p className="text-sm font-semibold text-[#454d36]">AthiMart Seller</p>
+      <h1 className="font-serif text-4xl">Your seller workspace</h1>
+      <p className="text-sm leading-7">Sign in with your approved seller account to add products, manage stock, view incoming orders and track delivered sales.</p>
+      <LoginForm nextPath={nextPath} errorMessage={errorMessage} />
+      <GoogleSignIn nextPath={nextPath} from="login" />
+      <Link href="/auth/sign-up?accountType=seller&next=%2Fseller" className="underline underline-offset-4">New seller? Apply for a seller account</Link>
+      <p className="text-xs leading-6">Customer and administrator accounts do not automatically have seller access.</p>
+      <nav className="flex gap-5 text-xs"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/account-deletion">Account deletion</Link></nav>
+    </main>;
+  }
+
   return (
     <LoginExperience>
       <div className={styles.shell}>

@@ -23,6 +23,9 @@ const links = [
   { label: "Incoming orders", href: "/seller/orders", icon: ReceiptText },
   { label: "Your products", href: "/seller/products", icon: Package },
   { label: "Add a product", href: "/seller/products/new", icon: CirclePlus },
+  { label: "Stock & inventory", href: "/seller/stock", icon: Package },
+  { label: "Sales & units sold", href: "/seller/sales", icon: ReceiptText },
+  { label: "Seller account", href: "/seller/account", icon: UserRound },
 ];
 
 export default function SellerShell({
@@ -110,14 +113,14 @@ export default function SellerShell({
               Visit the storefront
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
-            <Link href="/account" onClick={() => dialog.current?.close()}>
+            <Link href="/seller/account" onClick={() => dialog.current?.close()}>
               Your account
               <UserRound size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>
         <div className={styles.profile}>
-          <AdminAvatar name={displayName} />
+          <AdminAvatar name={displayName} href="/seller/account" roleLabel="seller" />
           <div>
             <p>{displayName}</p>
             <span>{email}</span>
@@ -149,15 +152,15 @@ export default function SellerShell({
             <p>{active?.label ?? "Your workspace"}</p>
           </div>
           <div className={styles.headerActions}>
-            <Link href="/">
-              View store
+            <Link href="/seller/products/new">
+              Add product
               <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
             <span className={styles.roleBadge}>
               <ShieldCheck size={14} aria-hidden="true" />
               Approved seller
             </span>
-            <AdminAvatar name={displayName} />
+            <AdminAvatar name={displayName} href="/seller/account" roleLabel="seller" />
           </div>
         </header>
         <main className={styles.main} id="seller-content">

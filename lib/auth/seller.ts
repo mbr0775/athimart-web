@@ -78,7 +78,7 @@ export const getCurrentSeller = cache(
     }
 
     if (!profile) {
-      redirect("/account");
+      redirect("/seller-access");
     }
 
     /*
@@ -120,7 +120,7 @@ export const getCurrentSeller = cache(
         role !== "seller"
       )
     ) {
-      redirect("/account");
+      redirect("/seller-access");
     }
 
     const email =

@@ -35,7 +35,7 @@ export default async function SellerLayout({
    * Pending or rejected sellers are redirected
    * to /seller-pending.
    *
-   * Normal buyers are redirected to /account.
+   * Accounts without seller access see /seller-access.
    *
    * Blocked users are redirected to
    * /account-blocked.

@@ -469,12 +469,7 @@ export function EditProductForm({
             />
 
             <p className="font-body text-xs leading-6 text-[var(--text-soft)]">
-              Saved product changes
-              and image URLs update the
-              shared Supabase records
-              used by the AthiMart
-              website and Flutter
-              application.
+              Save your changes to update this listing and its stock on AthiMart.
             </p>
           </div>
       </div>
